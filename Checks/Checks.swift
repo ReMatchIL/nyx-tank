@@ -54,13 +54,13 @@ final class Checks: XCTestCase {
         guard tap("Nyx Tank") else { return false }
         wait(2)
         for _ in 0 ..< page { home.swipeLeft(); wait(0.8) }
-        wait(3)
+        wait(40)
         var times = ""
-        for i in 0 ..< 8 {
+        for i in 0 ..< 12 {
             let a = Date().timeIntervalSince1970
             shot("dial-\(i)")
             times += "\(i) \(a) \(Date().timeIntervalSince1970)\n"
-            wait(2.3)
+            wait(i == 5 ? 30 : 2.3)
         }
         note("times", times)
         guard tap("Add Widget") else { return false }
