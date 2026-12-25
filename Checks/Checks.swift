@@ -95,32 +95,36 @@ final class Checks: XCTestCase {
     }
 
     /// Whose Turn with a server: does it show what the server says, and the news after a tap on the arrow?
-    func test4Real() async throws {
-        try await tell("you", "Is the server heard?")
-        await XCUIApplication().launch()
+    func test4Real() throws {
+        try tell("you", "Is the server heard?")
+        XCUIApplication().launch()
         wait(2)
-        await XCUIDevice.shared.press(.home); wait(1.5)
+        XCUIDevice.shared.press(.home); wait(1.5)
         guard gallery("real") else { note("tree-real", home.debugDescription); shot("real-stuck"); XCTFail("no gallery"); return }
         for _ in 0 ..< 8 where !home.staticTexts["Whose Turn"].isHittable { home.swipeLeft(); wait(0.8) }
         home.swipeLeft(); wait(0.8); home.swipeLeft(); wait(2)
         guard tap("Add Widget") else { shot("real-stuck"); XCTFail("no button"); return }
         wait(1.5)
-        if !tap("Done", exact: true, timeout: 3) { await XCUIDevice.shared.press(.home) }
+        if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }
         XCTAssertTrue(home.staticTexts["Is the server heard?"].waitForExistence(timeout: 90)); shot("real-first")
-        try await tell("claude", "The server has news")
+        try tell("claude", "The server has news")
         home.buttons["Look again"].firstMatch.tap()
         XCTAssertTrue(home.staticTexts["The server has news"].waitForExistence(timeout: 60)); shot("real-news")
     }
 
     /// What C-Tower will do one day.
-    private func tell(_ side: String, _ what: String) async throws {
+    private func tell(_ side: String, _ what: String) throws {
         var ask = URLRequest(url: URL(string: "http://127.0.0.1:8766/board")!)
         ask.httpMethod = "PUT"
         ask.setValue("Bearer only for this check, nothing secret", forHTTPHeaderField: "Authorization")
         let turn: [String: Any] = ["side": side, "what": what, "since": Date().timeIntervalSince1970 - 90]
         ask.httpBody = try JSONSerialization.data(withJSONObject: ["projects": [["id": "kite", "name": "Kite Club", "turn": turn]]])
-        let (_, reply) = try await URLSession.shared.data(for: ask)
-        XCTAssertEqual((reply as? HTTPURLResponse)?.statusCode, 204)
+        let told = expectation(description: "the server took it")
+        URLSession.shared.dataTask(with: ask) { _, reply, _ in
+            XCTAssertEqual((reply as? HTTPURLResponse)?.statusCode, 204)
+            told.fulfill()
+        }.resume()
+        wait(for: [told], timeout: 10)
     }
 
     /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
