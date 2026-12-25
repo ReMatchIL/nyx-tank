@@ -15,8 +15,8 @@ enum Feed {
 
     private static let line: URLSession = {
         let how = URLSessionConfiguration.ephemeral
-        how.timeoutIntervalForRequest = 5
-        how.timeoutIntervalForResource = 8
+        how.timeoutIntervalForRequest = 9
+        how.timeoutIntervalForResource = 10
         how.waitsForConnectivity = false
         how.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: how)

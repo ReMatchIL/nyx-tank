@@ -4,7 +4,7 @@ import SwiftUI
 final class Props {
     let mood: Mood
     let water: Image, beam: Image, beamSize: CGSize, sand: Image, surface: Image
-    let plants: [(Image, CGFloat)], server: Image, crab: Image, sleeper: Image, zzz: Image
+    let plants: [(Image, CGFloat)], server: Image, crab: Image, sleeper: Image, floater: Image, zzz: Image
     let size: CGSize, k: CGFloat, floor: CGFloat
 
     init(_ world: World, _ mood: Mood) {
@@ -32,6 +32,11 @@ final class Props {
             Art.fishTail(c, 10 * z, Art.sleeping)
             Art.fishBody(c, 10 * z, Art.sleeping, striped: false, awake: false)
         })
+        floater = Image(uiImage: Art.picture(66 * z, 40 * z) { c in
+            c.scaleBy(x: 1, y: -1)
+            Art.fishTail(c, 17 * z, Art.sleeping)
+            Art.fishBody(c, 17 * z, Art.sleeping, striped: false, awake: false)
+        })
         zzz = Image(uiImage: Art.zzz(z))
     }
 }
@@ -52,7 +57,8 @@ struct Stage {
         g.draw(props.water, in: CGRect(origin: .zero, size: world.size))
         beams(g)
         bottom(g)
-        for f in world.fish { fish(g, f) }
+        for f in world.fish where !f.isWhale { fish(g, f) }
+        for f in world.fish where f.isWhale { fish(g, f) }
         flakes(g)
         for (i, c) in world.tank.crashed.prefix(5).enumerated() { bellyUp(g, i, there: arrived(c)) }
         bubbles(g)
@@ -159,8 +165,8 @@ struct Stage {
         let at = world.shallows(i)
         c.opacity = there
         c.translateBy(x: at.x + sin(t * 0.4 + CGFloat(i)) * 8, y: at.y + sin(t * 1.2 + CGFloat(i)) * 2)
-        c.rotate(by: .radians(sin(Double(t) + Double(i)) * 0.06)); c.scaleBy(x: 1.2, y: -1.2)
-        c.draw(props.sleeper, at: .zero)
+        c.rotate(by: .radians(sin(Double(t) + Double(i)) * 0.06))
+        c.draw(props.floater, at: .zero)
     }
 
     private func crab(_ g: GraphicsContext) {

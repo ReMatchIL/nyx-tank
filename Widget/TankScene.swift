@@ -20,7 +20,7 @@ struct TankScene: View {
             bubbles
             plants
             server
-            ForEach(Array(kit.layout.groups.enumerated()), id: \.element.id) { i, g in school(g, wags: i < Self.wagging) }
+            ForEach(inOrder, id: \.self) { i in school(kit.layout.groups[i], wags: i < Self.wagging) }
             ForEach(Array(kit.tank.crashed.prefix(3).enumerated()), id: \.offset) { i, _ in bellyUp(i) }
             Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
             ForEach(Array(kit.tank.asleep.prefix(tiny ? 3 : 4).enumerated()), id: \.offset) { i, _ in sleeper(i) }
@@ -31,6 +31,12 @@ struct TankScene: View {
         .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Fish tank: \(line)")
+    }
+
+    /// The whale swims in front, so nobody hides its face.
+    private var inOrder: [Int] {
+        let g = kit.layout.groups
+        return g.indices.filter { !g[$0].isWhale } + g.indices.filter { g[$0].isWhale }
     }
 
     private func school(_ g: Layout.Group, wags: Bool) -> some View {
@@ -49,14 +55,25 @@ struct TankScene: View {
             let s = g.members[0].s
             ZStack {
                 if g.isWhale {
-                    Pic(kit.group(g, right: right, .tail)).swims(0, 0.05 * s, every: 3.4, phase: g.phase)
+                    drawn(g, right, .tail).swims(0, 0.05 * s, every: 3.4, phase: g.phase)
                 } else {
-                    Pic(kit.group(g, right: right, .tail)).swims(0.1 * s, 0, every: 1.1 + Double(s) * 0.03, phase: g.phase)
+                    drawn(g, right, .tail).swims(0.1 * s, 0, every: 1.1 + Double(s) * 0.03, phase: g.phase)
                 }
-                Pic(kit.group(g, right: right, .body))
+                drawn(g, right, .body)
             }
         } else {
-            Pic(kit.group(g, right: right))
+            drawn(g, right, .all)
+        }
+    }
+
+    /// A widget has to get by with 30 MB, so a fish that swims alone looks left in a mirror. In a school
+    /// everyone keeps their place when they turn, and that takes a second picture.
+    @ViewBuilder
+    private func drawn(_ g: Layout.Group, _ right: Bool, _ part: Kit.Part) -> some View {
+        if g.members.count == 1 {
+            Pic(kit.group(g, right: true, part)).scaleEffect(x: right ? 1 : -1, y: 1)
+        } else {
+            Pic(kit.group(g, right: right, part))
         }
     }
 
@@ -126,9 +143,9 @@ struct TankScene: View {
     }
 
     private func bellyUp(_ i: Int) -> some View {
-        Pic(kit.sleeper(k * 1.1, upsideDown: true))
+        Pic(kit.sleeper(k * 1.5, upsideDown: true))
             .swims(5, 2, every: 6 + Double(i), phase: Double(i) * 2)
-            .position(x: W * (0.3 + 0.2 * CGFloat(i)), y: kit.layout.top + 2)
+            .position(x: W * (0.3 + 0.2 * CGFloat(i)), y: kit.layout.top + 7)
     }
 
     private var crab: some View {

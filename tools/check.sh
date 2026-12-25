@@ -30,14 +30,17 @@ xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b > /dev/null
 xcrun simctl spawn "$phone" log stream --style compact --level default \
   --predicate 'subsystem == "com.yhirsh.nyxtank" OR subsystem == "com.clockhandkit" OR (process == "chronod" AND eventMessage CONTAINS[c] "nyxtank")' > out/phone.log 2>&1 & log=$!
+# How much memory the widget takes. iOS stops a widget at 30 MB, the simulator doesn't.
+(while sleep 1; do for p in $(pgrep -f 'NyxTankWidget.appex/'); do footprint "$p" 2> /dev/null | grep -m1 -E 'Footprint:'; done; done) > out/memory.log 2>&1 & memory=$!
 xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/null 2>&1 & film=$!
 xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
   -resultBundlePath Checks.xcresult > out/test.log 2>&1
 grep -E "Test Case .*(passed|failed)|error:" out/test.log | sort -u | head -30
 kill -INT $film; wait $film
-kill $log $server
+kill $log $server $memory
 cp /tmp/tank.json Shared/tank.json
 grep -hE "drawn in|no answer" out/phone.log | head -20
+grep -oE 'Footprint: [0-9.]+ [KMG]B' out/memory.log | sort -t: -k2 -V | uniq -c | tail -5
 xcrun xcresulttool export attachments --path Checks.xcresult --output-path shots
 python3 - <<'PY'
 import json, os, shutil

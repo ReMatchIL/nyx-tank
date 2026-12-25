@@ -116,7 +116,7 @@ final class World {
 
     /// Where the sleepers lie and where the unlucky ones float.
     func bed(_ i: Int) -> CGPoint { CGPoint(x: (24 + CGFloat(min(i, 5)) * 27) * k * 0.95, y: ground + 3) }
-    func shallows(_ i: Int) -> CGPoint { CGPoint(x: size.width * (0.24 + 0.17 * CGFloat(min(i, 4))), y: top + 5) }
+    func shallows(_ i: Int) -> CGPoint { CGPoint(x: size.width * (0.24 + 0.17 * CGFloat(min(i, 4))), y: top + 13) }
 
     // MARK: News from the server
 
@@ -133,11 +133,14 @@ final class World {
             let name = r.c.name
             if let i = place[name] {
                 var f = fish[i]
+                let wasWhale = f.isWhale
                 if r.isWhale != f.isWhale || r.striped != f.striped || abs(r.s / f.drawnAt - 1) > 0.05 {
                     let look = pictures(r)
                     (f.body, f.tail, f.drawnAt, f.isWhale, f.striped) = (look.body, look.tail, r.s, r.isWhale, r.striped)
                 }
-                (f.c, f.goal, f.home, f.leader, f.place) = (r.c, r.s, r.home, r.leader, r.place)
+                // Everyone keeps their lane, so the tank stays calm. Only who left the school or became the whale finds a new one.
+                if f.isWhale != wasWhale || (f.leader == nil) != (r.leader == nil) || f.fate != .stays { f.home = r.home }
+                (f.c, f.goal, f.leader, f.place) = (r.c, r.s, r.leader, r.place)
                 if f.fate != .stays { f.fate = .stays; f.gone = 0; words.append("\(name) is back") }
                 fish[i] = f
                 continue
