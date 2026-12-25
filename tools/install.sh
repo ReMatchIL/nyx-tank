@@ -39,7 +39,7 @@ phones() {
 import json, sys
 for d in json.load(open(sys.argv[1]))["result"]["devices"]:
     h, c = d.get("hardwareProperties", {}), d.get("connectionProperties", {})
-    if h.get("deviceType") == "iPhone" and h.get("reality") != "virtual" and c.get("pairingState") == "paired" and c.get("tunnelState") != "unavailable": print(h["udid"])' "$list"
+    if h.get("deviceType") == "iPhone" and h.get("reality") == "physical" and c.get("pairingState") == "paired" and c.get("tunnelState") != "unavailable": print(h["udid"])' "$list"
 }
 
 [ "$(uname)" = Darwin ] || { echo "This has to run on a Mac."; exit 1; }
