@@ -27,6 +27,14 @@ struct TankProvider: TimelineProvider {
 }
 
 struct NyxTankWidget: Widget {
+    private var sizes: [WidgetFamily] {
+        #if NO_TALL
+        [.systemSmall, .systemMedium, .systemLarge]
+        #else
+        [.systemSmall, .systemMedium, .systemLarge, .systemExtraLargePortrait]
+        #endif
+    }
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NyxTank", provider: TankProvider()) { entry in
             TankScene(kit: entry.kit, mood: entry.mood, line: entry.line)
@@ -34,7 +42,7 @@ struct NyxTankWidget: Widget {
         }
         .configurationDisplayName("Nyx Tank")
         .description("Every container on the server is a fish.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLargePortrait])
+        .supportedFamilies(sizes)
         .contentMarginsDisabled()
         // The water is the widget, so iOS shouldn't take it away.
         .containerBackgroundRemovable(false)

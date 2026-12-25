@@ -43,7 +43,12 @@ final class Checks: XCTestCase {
         wait(1.5)
         shot("home-before")
         // From the biggest to the smallest, each its own turn through the gallery.
-        for size in [3, 2, 1, 0] {
+        #if NO_TALL
+        let sizes = [2, 1, 0]
+        #else
+        let sizes = [3, 2, 1, 0]
+        #endif
+        for size in sizes {
             guard add(page: size) else { note("tree-\(size)", home.debugDescription); shot("stuck-\(size)"); XCUIDevice.shared.press(.home); wait(1); continue }
             wait(3)
             for i in 0 ..< 5 { shot("widget-\(size)-\(i)"); wait(0.5) }

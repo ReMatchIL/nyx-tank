@@ -25,59 +25,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Make the Xcode project
-        run: |
-          brew install xcodegen
-          xcodegen generate
-
+        run: brew install xcodegen && xcodegen generate
       - name: Build the app, unsigned
-        run: |
-          mkdir -p out
-          if ! xcodebuild -project NyxTank.xcodeproj -scheme NyxTank -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > out/build.log 2>&1; then
-            grep -E "error:" out/build.log | sort -u | sed -E 's/^/::error::/' | head -40
-            tail -25 out/build.log
-            exit 1
-          fi
-          grep -E "warning:" out/build.log | sort -u | head -20 || true
-          mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/NyxTank.app Payload/
-          zip -qry out/NyxTank.ipa Payload
-          ls -lh out/NyxTank.ipa
-          test -f Payload/NyxTank.app/PlugIns/NyxTankWidget.appex/tank.json
-
+        run: tools/build.sh
       - name: Try it on a simulated iPhone
         if: inputs.check
-        run: |
-          phone=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          for runtime, devices in json.load(sys.stdin)['devices'].items():
-              if runtime.endswith('iOS-27-2'):
-                  for d in devices:
-                      if d['name'] == 'iPhone 18 Pro Max': print(d['udid'])" | head -1)
-          echo "phone $phone"
-          xcrun simctl boot "$phone"
-          xcrun simctl bootstatus "$phone" -b > /dev/null
-          xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/null 2>&1 & film=$!
-          xcodebuild test -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
-            -resultBundlePath Checks.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES > out/test.log 2>&1 || true
-          kill -INT $film; wait $film || true
-          grep -E "Test Case .*(passed|failed)|error:" out/test.log | sort -u | head -30
-          xcrun xcresulttool export attachments --path Checks.xcresult --output-path shots
-          python3 - <<'PY'
-          import json, os, shutil
-          os.makedirs('out/shots', exist_ok=True)
-          for test in json.load(open('shots/manifest.json')):
-              for a in test['attachments']:
-                  name = a.get('suggestedHumanReadableName', a['exportedFileName'])
-                  stem, ext = os.path.splitext(name)
-                  shutil.copy('shots/' + a['exportedFileName'], 'out/shots/' + stem.split('_')[0] + ext)
-          PY
-          (cd out && zip -qr shots.zip shots && rm -r shots)
-          ls -lh out
-
+        run: tools/check.sh iOS-27-2 "iPhone 18 Pro Max"
       - name: Leave it all in the dev release
         if: always()
         run: |
