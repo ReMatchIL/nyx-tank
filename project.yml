@@ -6,8 +6,8 @@ options:
     iOS: "27.0"
 settings:
   base:
-    MARKETING_VERSION: "0.3.3"
-    CURRENT_PROJECT_VERSION: "7"
+    MARKETING_VERSION: "0.3.4"
+    CURRENT_PROJECT_VERSION: "8"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
 targets:

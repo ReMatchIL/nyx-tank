@@ -6,6 +6,7 @@ struct TankScene: View {
     let line: String
     let game: Game
     let family: String
+    var trial = Trial.all
 
     private var W: CGFloat { kit.size.width }
     private var H: CGFloat { kit.size.height }
@@ -35,18 +36,23 @@ struct TankScene: View {
     private var tank: some View {
         ZStack {
             Pic(kit.water(mood), w: W, h: H).position(x: W / 2, y: H / 2)
-            beams
-            bubbles
-            plants
+            if trial != .noLight, trial != .oneFish { beams }
+            if trial != .noBubbles, trial != .oneFish { bubbles }
+            if trial != .oneFish { plants }
             server
-            ForEach(inOrder, id: \.self) { i in
-                if let g = free(kit.layout.groups[i]) { school(g, wags: i < Self.wagging) }
+            if trial == .shoals {
+                ForEach(0 ..< Self.shoals, id: \.self) { shoal($0) }
+                ForEach(kit.layout.groups.filter(\.isWhale)) { school($0, wags: true) }
+            } else {
+                ForEach(trial == .oneFish ? Array(inOrder.suffix(1)) : inOrder, id: \.self) { i in
+                    school(kit.layout.groups[i], wags: i < Self.wagging && trial != .noTails)
+                }
             }
             ForEach(Array(kit.tank.crashed.prefix(3).enumerated()), id: \.offset) { i, _ in bellyUp(i) }
             FishingLine(kit: kit, game: game)
             Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
             ForEach(Array(kit.tank.asleep.prefix(tiny ? 3 : 4).enumerated()), id: \.offset) { i, _ in sleeper(i) }
-            Version().position(x: W / 2, y: H - 9)
+            Text("test \(trial.rawValue): \(trial.name)").font(.system(size: 11, weight: .bold)).foregroundStyle(.black).position(x: W / 2, y: H - 10)
             Pic(kit.surface(mood)).swims(14, 1.5, every: 11).position(x: W / 2, y: kit.layout.top - 30)
             crab
         }
@@ -55,7 +61,7 @@ struct TankScene: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Fish tank: \(line)")
         // Without a family it is only a picture, for example in the gallery.
-        .overlay { if !family.isEmpty { Touch(kit: kit, game: game, family: family) } }
+        .overlay { if !family.isEmpty { TrialTouch(size: kit.size, family: family, many: trial != .oneButton && trial != .oneFish) } }
     }
 
     /// The whale swims in front, so nobody hides its face.
@@ -75,13 +81,29 @@ struct TankScene: View {
     }
 
     private func school(_ g: Layout.Group, wags: Bool) -> some View {
-        Turning(w: g.w, h: g.h, period: g.period, phase: g.phase) {
+        Turning(w: g.w, h: g.h, period: g.period, phase: g.phase, masked: trial != .noTurning) {
             fish(g, right: true, wags: wags)
         } left: {
             fish(g, right: false, wags: wags)
         }
         .swims(g.X, g.Y, every: g.period, phase: g.phase)
         .position(x: g.cx, y: g.cy)
+    }
+
+    private static let shoals = 5
+
+    /// A few lanes that move as one, so they share their turning.
+    private func shoal(_ n: Int) -> some View {
+        let all = kit.layout.groups.filter { !$0.isWhale }.sorted { $0.cy < $1.cy }
+        let mine = all.indices.filter { $0 % Self.shoals == n }.map { all[$0] }
+        let X = mine.map(\.X).min() ?? 10, period = 24 + 5 * Double(n), phase = Double(n) * 2.4
+        return Turning(w: W, h: H, period: period, phase: phase) {
+            ZStack { ForEach(mine) { g in fish(g, right: true, wags: false).position(x: g.cx, y: g.cy) } }
+        } left: {
+            ZStack { ForEach(mine) { g in fish(g, right: false, wags: false).position(x: g.cx, y: g.cy) } }
+        }
+        .swims(X, 6 * k, every: period, phase: phase)
+        .position(x: W / 2, y: H / 2)
     }
 
     @ViewBuilder

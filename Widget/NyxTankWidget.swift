@@ -8,6 +8,7 @@ struct TankEntry: TimelineEntry {
     var game = Game()
     var family = ""
     var bare = false
+    var trial = Trial.all
 
     var mood: Mood { Mood(at: date) }
     var line: String {
@@ -37,10 +38,10 @@ struct TankProvider: TimelineProvider {
         Task {
             // iOS draws all sizes again after a tap in one of them, and shows the answer when the last one is done.
             // So while someone plays, nobody waits for the server, and everyone keeps their fish.
-            let busy = real && Game.isOn
+            let busy = real && (UserDefaults.standard.object(forKey: "tried") as? Date ?? .distantPast).timeIntervalSinceNow > -120
             if !busy { _ = await Feed.ask() }
             // Only now, because a tap may have come while the server was thinking.
-            let game = real ? Game.now(family) : Game(), playing = busy || game.isPlayed
+            let game = Game(), playing = busy, trial = real ? Trial.now(family) : .all
             let kit = Kit.of(playing ? Feed.shown(family) : real ? Feed.show(family) : Feed.latest, size), now = Date.now
             #if targetEnvironment(simulator)
             // For the check: where the whale should be, to compare with the pictures.
@@ -58,7 +59,7 @@ struct TankProvider: TimelineProvider {
             // iOS allows a few dozen fresh looks a day.
             let next = now.addingTimeInterval(20 * 60)
             let policy: TimelineReloadPolicy = open && long ? .after(game.until) : Feed.address == nil && !playing ? .atEnd : .after(next)
-            completion(Timeline(entries: dates.sorted().map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family) }, policy: policy))
+            completion(Timeline(entries: dates.sorted().map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family, trial: trial) }, policy: policy))
         }
     }
 }
@@ -74,7 +75,7 @@ struct NyxTankWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NyxTank", provider: TankProvider()) { entry in
-            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line, game: entry.game, family: entry.family, bare: entry.bare)
+            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line, game: entry.game, family: entry.family, trial: entry.trial, bare: entry.bare)
                 .containerBackground(for: .widget) { entry.mood.water[2].color }
         }
         .configurationDisplayName("Nyx Tank")

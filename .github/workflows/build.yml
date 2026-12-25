@@ -35,6 +35,6 @@ jobs:
       - name: Leave it all in the dev release
         if: always()
         run: |
-          gh release view dev > /dev/null 2>&1 || gh release create dev --prerelease --title "Newest build" \
+          gh release view lag-test > /dev/null 2>&1 || gh release create lag-test --prerelease --title "Newest build" \
             --notes "NyxTank.ipa is unsigned: a signing service signs it for your iPhone. The fish in it are made up."
-          gh release upload dev out/* --clobber
+          gh release upload lag-test out/* --clobber

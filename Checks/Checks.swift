@@ -49,7 +49,7 @@ final class Checks: XCTestCase {
         wait(6)
         look(1)
         // The rest through the menu of the widget itself.
-        for (size, name) in [(2, "Large widget"), (3, "Extra Large Portrait widget"), (0, "Small widget"), (3, "Extra Large Portrait widget")] {
+        for (size, name) in [(2, "Large widget"), (3, "Extra Large Portrait widget")] {
             home.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.17)).press(forDuration: 1.4)
             wait(1)
             guard tap(name, exact: true, timeout: 5) else { note("tree-\(size)", home.debugDescription); shot("stuck-\(size)"); XCUIDevice.shared.press(.home); wait(1); continue }
@@ -60,8 +60,11 @@ final class Checks: XCTestCase {
 
     /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
     private func look(_ size: Int) {
-        for i in 0 ..< 2 { shot("widget-\(size)-\(i)"); wait(1) }
-        fish(size)
+        _ = home.buttons["Next test"].firstMatch.waitForExistence(timeout: 40)
+        for i in 0 ..< 9 {
+            shot("trial-\(size)-\(i)")
+            home.coordinate(withNormalizedOffset: CGVector(dx: size == 0 ? 0.24 : 0.5, dy: 0.17)).tap(); wait(4)
+        }
     }
 
     /// Drops the hook and pulls it up until someone bites, then looks into the album.

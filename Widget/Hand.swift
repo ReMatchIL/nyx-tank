@@ -32,13 +32,18 @@ extension View {
 struct Turning<Right: View, Left: View>: View {
     let w: CGFloat, h: CGFloat
     let period: Double, phase: Double
+    var masked = true
     @ViewBuilder let right: Right
     @ViewBuilder let left: Left
 
     var body: some View {
         ZStack {
-            right.frame(width: w, height: h).mask { half(1) }
-            left.frame(width: w, height: h).mask { half(-1) }
+            if masked {
+                right.frame(width: w, height: h).mask { half(1) }
+                left.frame(width: w, height: h).mask { half(-1) }
+            } else {
+                right.frame(width: w, height: h)
+            }
         }
         .frame(width: w, height: h)
     }
