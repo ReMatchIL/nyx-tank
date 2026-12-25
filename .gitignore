@@ -1,5 +1,6 @@
 App/Info.plist
 Widget/Info.plist
+Turn/Info.plist
 *.xcodeproj
 build/
 .DS_Store

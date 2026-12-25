@@ -58,6 +58,39 @@ final class Checks: XCTestCase {
         }
     }
 
+    /// The chess clock: its three sizes in the gallery, then on the Home Screen, a tap on the arrow, and another project.
+    func test3Clock() {
+        XCUIApplication().launch()
+        wait(2)
+        XCUIDevice.shared.press(.home); wait(1.5)
+        home.swipeLeft(); wait(1.5)
+        guard gallery("clock") else { note("tree-clock", home.debugDescription); shot("clock-stuck"); return }
+        let title = home.staticTexts["Whose Turn"]
+        for _ in 0 ..< 8 where !title.isHittable { home.swipeLeft(); wait(0.8) }
+        shot("clock-gallery-0"); wait(4); shot("clock-gallery-0-later")
+        home.swipeLeft(); wait(1.5); shot("clock-gallery-1")
+        home.swipeLeft(); wait(1.5); shot("clock-gallery-2")
+        XCTAssertTrue(title.isHittable)
+        guard tap("Add Widget") else { shot("clock-stuck"); return }
+        wait(1.5)
+        if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }
+        wait(8); shot("clock-home")
+        let arrow = home.buttons["Look again"].firstMatch
+        for i in 0 ..< 3 {
+            guard arrow.waitForExistence(timeout: 20) else { note("tree-arrow", home.debugDescription); XCTFail("no arrow"); return }
+            arrow.tap(); wait(3); shot("clock-move-\(i)")
+        }
+        // Another project, through Edit Widget.
+        let middle = arrow.coordinate(withNormalizedOffset: CGVector(dx: -3, dy: 3))
+        middle.press(forDuration: 1.4); wait(1)
+        guard tap("Edit Widget", timeout: 5) else { note("tree-menu", home.debugDescription); XCTFail("no menu"); return }
+        wait(2); shot("clock-edit")
+        guard tap("Moon Bakery", timeout: 5) else { note("tree-edit", home.debugDescription); XCTFail("no picker"); return }
+        wait(2); shot("clock-list")
+        guard tap("Paper Boats", timeout: 5) else { note("tree-list", home.debugDescription); XCTFail("no projects"); return }
+        wait(1); XCUIDevice.shared.press(.home); wait(5); shot("clock-boats")
+    }
+
     /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
     private func look(_ size: Int) {
         for i in 0 ..< 2 { shot("widget-\(size)-\(i)"); wait(1) }
@@ -96,23 +129,7 @@ final class Checks: XCTestCase {
 
     /// Long press, Edit, Add Widget, search, swipe to the size, Add Widget, Done.
     private func add(page: Int) -> Bool {
-        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2.2)
-        wait(1)
-        // A long press on an icon or a widget opens its menu first.
-        let edit = home.buttons.matching(NSPredicate(format: "label == %@", "Edit Home Screen")).firstMatch
-        if edit.exists { edit.tap(); wait(1.2) }
-        shot("step-edit-\(page)")
-        guard tap("Edit", exact: true) else { return false }
-        wait(0.8)
-        guard tap("Add Widget") else { return false }
-        wait(2)
-        shot("step-gallery-\(page)")
-        let search = home.searchFields.firstMatch
-        guard search.waitForExistence(timeout: 8) else { return false }
-        search.tap(); wait(0.8); search.typeText("Nyx"); wait(1.5)
-        shot("step-search-\(page)")
-        guard tap("Nyx Tank") else { return false }
-        wait(2)
+        guard gallery("\(page)") else { return false }
         for _ in 0 ..< page { home.swipeLeft(); wait(0.8) }
         // In the gallery the fish swim, so this shows whether Clock and iOS agree on where they are.
         var times = ""
@@ -126,6 +143,28 @@ final class Checks: XCTestCase {
         guard tap("Add Widget") else { return false }
         wait(1.5)
         if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }
+        return true
+    }
+
+    /// The gallery, opened at this app.
+    private func gallery(_ step: String) -> Bool {
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2.2)
+        wait(1)
+        // A long press on an icon or a widget opens its menu first.
+        let edit = home.buttons.matching(NSPredicate(format: "label == %@", "Edit Home Screen")).firstMatch
+        if edit.exists { edit.tap(); wait(1.2) }
+        shot("step-edit-\(step)")
+        guard tap("Edit", exact: true) else { return false }
+        wait(0.8)
+        guard tap("Add Widget") else { return false }
+        wait(2)
+        shot("step-gallery-\(step)")
+        let search = home.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 8) else { return false }
+        search.tap(); wait(0.8); search.typeText("Nyx"); wait(1.5)
+        shot("step-search-\(step)")
+        guard tap("Nyx Tank") else { return false }
+        wait(2)
         return true
     }
 

@@ -21,6 +21,10 @@ A fish tank for the iPhone, where every container on a home server is a fish.
 
 In the app, tap a fish to see who it is and tap the water to feed them. Tilt the phone and the water stays level.
 
+## Whose Turn
+
+A second widget in the same app (`Turn/`): one Claude project as a chess clock. The side that has to move runs, with the time and what it is about, and after an hour on your side the flag falls. Pick the project under Edit Widget. The projects are made up for now, and the round arrow plays the next move. Time and hands run without a refresh. For everything else there is a Shortcuts action, "Refresh Whose Turn".
+
 ## How can a widget swim?
 
 iOS doesn't let a widget play animations. The one thing it moves by itself is a clock hand: a turn at a constant speed. Everything here is made of such turns:

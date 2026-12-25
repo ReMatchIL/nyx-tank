@@ -6,8 +6,8 @@ options:
     iOS: "27.0"
 settings:
   base:
-    MARKETING_VERSION: "0.3.5"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "10"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
@@ -35,6 +35,8 @@ targets:
     dependencies:
       - target: NyxTankWidget
         embed: true
+      - target: WhoseTurn
+        embed: true
     scheme:
       testTargets: [Checks]
   NyxTankWidget:
@@ -53,6 +55,23 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSLocalNetworkUsageDescription: Your fish live on your server at home. This is how the tank hears from them.
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Apart from the tank's widgets, because iOS stops an extension at 30 MB and the tank needs nearly all of it.
+  WhoseTurn:
+    type: app-extension
+    platform: iOS
+    sources: [Turn, { path: Vendor, excludes: ["**/*.md", "**/LICENSE"] }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank.turn
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+    info:
+      path: Turn/Info.plist
+      properties:
+        CFBundleDisplayName: Whose Turn
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   Checks:

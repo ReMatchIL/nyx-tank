@@ -14,9 +14,21 @@ struct RefreshTank: AppIntent {
     }
 }
 
+/// The same for the chess clock, on its own, so that the tank keeps its few refreshes a day.
+struct RefreshTurn: AppIntent {
+    static let title: LocalizedStringResource = "Refresh Whose Turn"
+    static let description = IntentDescription("The chess clock on your Home Screen looks again how your project stands.")
+
+    func perform() async throws -> some IntentResult {
+        WidgetCenter.shared.reloadTimelines(ofKind: "WhoseTurn")
+        return .result()
+    }
+}
+
 /// So the action is there without setting anything up.
 struct TankShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: RefreshTank(), phrases: ["Refresh the tank in \(.applicationName)"], shortTitle: "Refresh the Tank", systemImageName: "fish.fill")
+        AppShortcut(intent: RefreshTurn(), phrases: ["Refresh whose turn in \(.applicationName)"], shortTitle: "Refresh Whose Turn", systemImageName: "clock.fill")
     }
 }
