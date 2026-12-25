@@ -41,6 +41,11 @@ struct Game: Codable, Equatable {
     /// Up to a few seconds after the last tap.
     var isPlayed: Bool { until > .now || since.timeIntervalSinceNow > -5 }
 
+    /// Someone plays in a widget of any size.
+    static var isOn: Bool {
+        UserDefaults.standard.dictionaryRepresentation().keys.contains { $0.hasPrefix("game ") && now(String($0.dropFirst(5))).isPlayed }
+    }
+
     static func now(_ family: String) -> Game {
         guard let data = UserDefaults.standard.data(forKey: "game \(family)"),
               let game = try? JSONDecoder().decode(Game.self, from: data) else { return Game() }

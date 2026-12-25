@@ -95,7 +95,8 @@ struct Touch: View {
     }
 
     private var net: some View {
-        let columns = max(4, Int(W / 60)), rows = max(3, Int(water / 64))
+        // Few, because every button makes the widget slower. The hook goes to the nearest lane anyway.
+        let columns = W < 250 ? 3 : 4, rows = max(3, Int(water / 76))
         let w = W / CGFloat(columns), top = kit.layout.top * 0.5, h = (water - top) / CGFloat(rows)
         return ForEach(0 ..< columns * rows, id: \.self) { i in
             let x = (CGFloat(i % columns) + 0.5) * w, y = top + (CGFloat(i / columns) + 0.5) * h

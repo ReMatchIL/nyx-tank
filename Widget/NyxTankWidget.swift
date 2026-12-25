@@ -35,10 +35,12 @@ struct TankProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<TankEntry>) -> Void) {
         let size = context.displaySize, family = "\(context.family)", real = !context.isPreview
         Task {
-            // Someone is playing: the same fish as before, and no waiting for the server.
-            if !real || !Game.now(family).isPlayed { _ = await Feed.ask() }
+            // iOS draws all sizes again after a tap in one of them, and shows the answer when the last one is done.
+            // So while someone plays, nobody waits for the server, and everyone keeps their fish.
+            let busy = real && Game.isOn
+            if !busy { _ = await Feed.ask() }
             // Only now, because a tap may have come while the server was thinking.
-            let game = real ? Game.now(family) : Game(), playing = game.isPlayed
+            let game = real ? Game.now(family) : Game(), playing = busy || game.isPlayed
             let kit = Kit.of(playing ? Feed.shown(family) : real ? Feed.show(family) : Feed.latest, size), now = Date.now
             #if targetEnvironment(simulator)
             // For the check: where the whale should be, to compare with the pictures.
@@ -48,11 +50,15 @@ struct TankProvider: TimelineProvider {
             #endif
             // A new line from the crab and the light of the hour, two hours ahead. The swimming needs no entries.
             let hour = Calendar.current.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(3600)
-            // During the game only what it needs: it has to be quick, and every entry takes memory.
+            // During the game only what it needs, because every entry takes time and memory. A catch goes away by
+            // itself after a few seconds. A hook or an album mostly ends with a tap, so for them iOS asks again later.
             let hours = (0 ..< (playing ? 0 : 2)).map { hour.addingTimeInterval(Double($0) * 3600) }
-            let dates = ([now] + (game.until > now ? [game.until] : []) + hours).sorted()
+            let open = game.until > now, long = game.line == .waiting || game.line == .album
+            let dates = [now] + (open && !long ? [game.until] : []) + hours
             // iOS allows a few dozen fresh looks a day.
-            completion(Timeline(entries: dates.map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family) }, policy: Feed.address == nil ? .atEnd : .after(now.addingTimeInterval(20 * 60))))
+            let next = now.addingTimeInterval(20 * 60)
+            let policy: TimelineReloadPolicy = open && long ? .after(game.until) : Feed.address == nil && !playing ? .atEnd : .after(next)
+            completion(Timeline(entries: dates.sorted().map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family) }, policy: policy))
         }
     }
 }
