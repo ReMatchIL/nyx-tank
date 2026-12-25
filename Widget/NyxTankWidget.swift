@@ -1,0 +1,47 @@
+import SwiftUI
+import WidgetKit
+
+struct TankEntry: TimelineEntry {
+    let date: Date
+    let kit: Kit
+
+    var mood: Mood { Mood(at: date) }
+    var line: String {
+        let hours = Int(date.timeIntervalSince1970 / 3600), lines = kit.tank.lines
+        return lines[hours % lines.count]
+    }
+}
+
+struct TankProvider: TimelineProvider {
+    func placeholder(in context: Context) -> TankEntry { TankEntry(date: .now, kit: .of(.bundled, context.displaySize)) }
+
+    func getSnapshot(in context: Context, completion: @escaping (TankEntry) -> Void) { completion(placeholder(in: context)) }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<TankEntry>) -> Void) {
+        let kit = Kit.of(.bundled, context.displaySize), now = Date.now
+        // A new line from the crab and the light of the hour, four hours ahead. The swimming needs no entries.
+        let hour = Calendar.current.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(3600)
+        let dates = [now] + (0 ..< 3).map { hour.addingTimeInterval(Double($0) * 3600) }
+        completion(Timeline(entries: dates.map { TankEntry(date: $0, kit: kit) }, policy: .atEnd))
+    }
+}
+
+struct NyxTankWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NyxTank", provider: TankProvider()) { entry in
+            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line)
+                .containerBackground(for: .widget) { entry.mood.water[2].color }
+        }
+        .configurationDisplayName("Nyx Tank")
+        .description("Every container on the server is a fish.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLargePortrait])
+        .contentMarginsDisabled()
+        // The water is the widget, so iOS shouldn't take it away.
+        .containerBackgroundRemovable(false)
+    }
+}
+
+@main
+struct NyxTankWidgets: WidgetBundle {
+    var body: some Widget { NyxTankWidget() }
+}

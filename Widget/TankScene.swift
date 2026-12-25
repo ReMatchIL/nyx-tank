@@ -1,0 +1,144 @@
+import SwiftUI
+
+struct TankScene: View {
+    let kit: Kit
+    let mood: Mood
+    let line: String
+
+    private var W: CGFloat { kit.size.width }
+    private var H: CGFloat { kit.size.height }
+    private var k: CGFloat { kit.k }
+    private var ground: CGFloat { H - kit.layout.floor }
+    private var tiny: Bool { W < 250 }
+    /// Only the bigger ones move their tails. Every tail costs six more turns.
+    private static let wagging = 6
+
+    var body: some View {
+        ZStack {
+            Pic(kit.water(mood), w: W, h: H).position(x: W / 2, y: H / 2)
+            beams
+            bubbles
+            plants
+            server
+            ForEach(Array(kit.layout.groups.enumerated()), id: \.element.id) { i, g in school(g, wags: i < Self.wagging) }
+            ForEach(Array(kit.tank.crashed.prefix(3).enumerated()), id: \.offset) { i, _ in bellyUp(i) }
+            Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
+            ForEach(Array(kit.tank.asleep.prefix(tiny ? 3 : 4).enumerated()), id: \.offset) { i, _ in sleeper(i) }
+            Pic(kit.surface(mood)).swims(14, 1.5, every: 11).position(x: W / 2, y: kit.layout.top - 30)
+            crab
+        }
+        .frame(width: W, height: H)
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Fish tank: \(line)")
+    }
+
+    private func school(_ g: Layout.Group, wags: Bool) -> some View {
+        Turning(w: g.w, h: g.h, period: g.period, phase: g.phase) {
+            fish(g, right: true, wags: wags)
+        } left: {
+            fish(g, right: false, wags: wags)
+        }
+        .swims(g.X, g.Y, every: g.period, phase: g.phase)
+        .position(x: g.cx, y: g.cy)
+    }
+
+    @ViewBuilder
+    private func fish(_ g: Layout.Group, right: Bool, wags: Bool) -> some View {
+        if wags {
+            let s = g.members[0].s
+            ZStack {
+                if g.isWhale {
+                    Pic(kit.group(g, right: right, .tail)).swims(0, 0.05 * s, every: 3.4, phase: g.phase)
+                } else {
+                    Pic(kit.group(g, right: right, .tail)).swims(0.1 * s, 0, every: 1.1 + Double(s) * 0.03, phase: g.phase)
+                }
+                Pic(kit.group(g, right: right, .body))
+            }
+        } else {
+            Pic(kit.group(g, right: right))
+        }
+    }
+
+    /// Shafts of light: a wheel that hangs above the water and takes three and a half minutes to turn.
+    private var beams: some View {
+        let image = kit.beam(mood), n = 26
+        return ZStack {
+            ForEach(0 ..< n, id: \.self) { i in
+                Pic(image, w: image.size.width * (0.55 + 0.45 * CGFloat((i * 7) % 5) / 4))
+                    .offset(y: image.size.height / 2)
+                    .rotationEffect(.radians(Double(i) / Double(n) * 2 * .pi + sin(Double(i) * 2.7) * 0.08))
+            }
+        }
+        .hand(210)
+        .position(x: W * 0.56, y: -H * 0.22)
+    }
+
+    /// Bubbles sit on the rims of two huge wheels beside the tank, so inside of it they rise.
+    private var bubbles: some View {
+        let r = H * 1.5
+        return ZStack {
+            ForEach(0 ..< 2, id: \.self) { j in
+                let side: CGFloat = j == 0 ? 1 : -1, n = max(6, Int(2 * .pi * r / (j == 0 ? 250 : 290)))
+                ZStack {
+                    ForEach(0 ..< n, id: \.self) { i in
+                        Pic(kit.bubbles((i + j * 3) % 6))
+                            .offset(x: -r)
+                            .rotationEffect(.radians(Double(i) / Double(n) * 2 * .pi + Double((i * 37) % 11) / 90))
+                    }
+                }
+                .hand(Double(side) * Double(r) * (j == 0 ? 0.38 : 0.3))
+                .position(x: W * (j == 0 ? 0.2 : 0.8) + side * r, y: H / 2)
+            }
+        }
+    }
+
+    private var plants: some View {
+        let spots: [(CGFloat, CGFloat)] = tiny ? [(0.06, 96), (0.36, 50), (0.94, 80)] : [(0.05, 104), (0.12, 64), (0.31, 50), (0.53, 84), (0.95, 118)]
+        return ZStack {
+            ForEach(spots.indices, id: \.self) { i in
+                let h = spots[i].1 * k
+                Pic(kit.plant(i, h))
+                    .swims(3.5, 0.8, every: 7 + Double(i) * 1.3, phase: Double(i) * 2)
+                    .position(x: W * spots[i].0, y: ground + 12 - h / 2)
+            }
+        }
+    }
+
+    private var server: some View {
+        ZStack {
+            Pic(kit.server)
+            // Its lamp blinks: a turning half plane again, up close.
+            Pic(kit.lamp)
+                .mask { Color.black.frame(width: 60, height: 120).offset(x: 30).hand(2.4).offset(y: 40) }
+                .offset(x: 11 * k, y: 9 * k)
+        }
+        .rotationEffect(.radians(-0.1))
+        .position(x: W * (tiny ? 0.52 : 0.4), y: ground - 12 * k)
+    }
+
+    private func sleeper(_ i: Int) -> some View {
+        let q = max(0.62, k * 0.9), x = 22 * q + CGFloat(i) * 27 * q, y = ground + 2
+        return ZStack {
+            Pic(kit.sleeper(q)).position(x: x, y: y)
+            Pic(kit.zzz).swims(2.2, 1.6, every: 5 + Double(i), phase: Double(i)).position(x: x + 15 * q, y: y - 19 * q)
+        }
+    }
+
+    private func bellyUp(_ i: Int) -> some View {
+        Pic(kit.sleeper(k * 1.1, upsideDown: true))
+            .swims(5, 2, every: 6 + Double(i), phase: Double(i) * 2)
+            .position(x: W * (0.3 + 0.2 * CGFloat(i)), y: kit.layout.top + 2)
+    }
+
+    private var crab: some View {
+        let q = kit.crabScale, x = W - 44 * q, y = ground + 2
+        let speech = kit.speech(line)
+        return ZStack {
+            Pic(kit.crab).position(x: x, y: y - 1)
+            if !tiny {
+                Pic(speech).position(x: W - 12 - speech.size.width / 2, y: y - 19 * q - speech.size.height / 2)
+            }
+        }
+    }
+}

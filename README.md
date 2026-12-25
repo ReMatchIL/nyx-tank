@@ -1,0 +1,26 @@
+# Nyx Tank 🐋
+
+A fish tank for the iPhone, where every container on a home server is a fish.
+
+- **The more memory it uses, the bigger the fish.** Whoever eats at least twice as much as the next one is the whale.
+- **One family, one color.** `shop-api` and `shop-web` match, and the small ones swim together.
+- **Asleep on the sand:** stopped on purpose. **Belly-up:** crashed.
+- **The light follows the clock.** The crab has the news.
+
+In the app, tap a fish to see who it is and tap the water to feed them. Tilt the phone and the water stays level.
+
+## How can a widget swim?
+
+iOS doesn't let a widget play animations. The one thing it moves by itself is a clock hand: a turn at a constant speed. Everything here is made of such turns:
+
+- Two turns against each other make an oval instead of a circle, and a third one keeps the fish upright (`Widget/Hand.swift`).
+- A fish that turns around is two pictures, each seen through half a plane that turns far below the tank.
+- Light and bubbles hang on wheels that are much bigger than the widget.
+
+The turning itself is a private effect of WidgetKit, found through [ClockHandKit](https://github.com/giljihun/ClockHandKit) (MIT). If Apple ever takes it away, the tank becomes a still picture.
+
+## Build
+
+Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures from a simulated iPhone. The fish in `Shared/tank.json` are made up.
+
+YHirsh × Nyx

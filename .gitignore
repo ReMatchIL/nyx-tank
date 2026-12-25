@@ -1,0 +1,6 @@
+App/Info.plist
+Widget/Info.plist
+*.xcodeproj
+build/
+.DS_Store
+*.ipa

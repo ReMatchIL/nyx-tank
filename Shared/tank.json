@@ -1,0 +1,10 @@
+{
+  "running": {
+    "browser": 1290, "home-hub": 430, "adblock": 142, "movies": 124, "movies-subs": 118, "mail": 74, "lab": 72,
+    "bridge": 66, "sensors": 63, "money": 57, "tunnel": 49, "panel": 41, "shop-crm": 28, "relay": 27, "shop-web": 19,
+    "chat": 14, "proxy": 14, "names": 13, "tv-remote": 9, "agent": 8, "waker": 7, "scripts": 6, "school-api": 5,
+    "car": 5, "shop-chat": 3.5, "music-sync": 3, "shop-api": 2.6, "photos": 2.4, "forms": 2.2, "solver": 1.9,
+    "sorter": 1.3, "calendar": 1.2, "school": 0.9, "music": 0.7, "game": 0.6, "search": 0.5, "draft": 0.05
+  },
+  "asleep": ["blocks-1", "blocks-2", "console"]
+}

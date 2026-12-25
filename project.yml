@@ -1,0 +1,63 @@
+# XcodeGen makes the Xcode project from this on GitHub's Mac. The project itself is never committed.
+name: NyxTank
+options:
+  bundleIdPrefix: com.yhirsh
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  NyxTank:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Nyx Tank
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Water }
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+    dependencies:
+      - target: NyxTankWidget
+        embed: true
+    scheme:
+      testTargets: [Checks]
+  NyxTankWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared, { path: Vendor, excludes: ["**/*.md", "**/LICENSE"] }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank.widget
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Nyx Tank
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  Checks:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Checks]
+    dependencies:
+      - target: NyxTank
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank.checks
