@@ -21,41 +21,12 @@ final class Checks: XCTestCase {
 
     private func wait(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
 
-    func test1App() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-lights", "day"]
-        app.launch()
-        wait(3)
-        shot("app-1"); wait(1); shot("app-2")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)).tap()
-        wait(0.7); shot("app-food-1"); wait(1.2); shot("app-food-2")
-        app.buttons["light"].tap(); wait(0.6); shot("app-dusk")
-        app.buttons["light"].tap(); wait(0.6); shot("app-night")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.93)).tap(); wait(0.4); shot("app-crab")
-        app.buttons["list"].tap(); wait(1.2); shot("app-list")
-        app.buttons["Done"].tap()
-        // By now the pretend server has news. See tools/pretend.py.
-        for i in 0 ..< 14 { shot("live-\(String(format: "%02d", i))"); wait(2.2) }
-        XCTAssertEqual(app.state, .runningForeground)
-    }
-
     func test2Widgets() {
-        XCUIApplication().launch() // so that iOS knows about its widgets
+        XCUIApplication().launch()
         wait(2)
         XCUIDevice.shared.press(.home)
         wait(1.5)
-        shot("home-before")
-        guard add(page: 1) else { note("tree", home.debugDescription); shot("stuck"); return }
-        wait(6)
-        look(1)
-        // The rest through the menu of the widget itself.
-        for (size, name) in [(2, "Large widget"), (3, "Extra Large Portrait widget"), (0, "Small widget"), (3, "Extra Large Portrait widget")] {
-            home.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.17)).press(forDuration: 1.4)
-            wait(1)
-            guard tap(name, exact: true, timeout: 5) else { note("tree-\(size)", home.debugDescription); shot("stuck-\(size)"); XCUIDevice.shared.press(.home); wait(1); continue }
-            wait(9)
-            look(size)
-        }
+        _ = add(page: 1)
     }
 
     /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
@@ -83,7 +54,15 @@ final class Checks: XCTestCase {
         guard tap("Nyx Tank") else { return false }
         wait(2)
         for _ in 0 ..< page { home.swipeLeft(); wait(0.8) }
-        shot("step-size-\(page)")
+        wait(3)
+        var times = ""
+        for i in 0 ..< 8 {
+            let a = Date().timeIntervalSince1970
+            shot("dial-\(i)")
+            times += "\(i) \(a) \(Date().timeIntervalSince1970)\n"
+            wait(2.3)
+        }
+        note("times", times)
         guard tap("Add Widget") else { return false }
         wait(1.5)
         if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }

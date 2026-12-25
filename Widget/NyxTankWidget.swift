@@ -41,8 +41,8 @@ struct NyxTankWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NyxTank", provider: TankProvider()) { entry in
-            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line)
-                .containerBackground(for: .widget) { entry.mood.water[2].color }
+            Dials()
+                .containerBackground(for: .widget) { Color.black }
         }
         .configurationDisplayName("Nyx Tank")
         .description("Every container on the server is a fish.")
@@ -56,4 +56,28 @@ struct NyxTankWidget: Widget {
 @main
 struct NyxTankWidgets: WidgetBundle {
     var body: some Widget { NyxTankWidget() }
+}
+
+/// Eight hands with known periods, to read off where iOS starts counting.
+struct Dials: View {
+    static let periods: [Double] = [10, 37, 74, 101.3]
+    static let zones = ["UTC", "Asia/Jerusalem"]
+    var body: some View {
+        VStack(spacing: 10) {
+            ForEach(0 ..< 2, id: \.self) { z in
+                HStack(spacing: 10) {
+                    ForEach(0 ..< 4, id: \.self) { i in
+                        ZStack {
+                            Color.black
+                            Circle().fill(.red).frame(width: 12, height: 12).offset(y: -26)
+                                .frame(width: 66, height: 66)
+                                .clockHandRotationEffect(period: .custom(Self.periods[i]), in: TimeZone(identifier: Self.zones[z])!)
+                            Circle().fill(z == 0 && i == 0 ? .green : .blue).frame(width: 10, height: 10)
+                        }
+                        .frame(width: 66, height: 66)
+                    }
+                }
+            }
+        }
+    }
 }

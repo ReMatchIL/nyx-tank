@@ -28,13 +28,13 @@ jobs:
       - name: Make the Xcode project
         run: brew install xcodegen && xcodegen generate
       - name: Build the app, unsigned
-        run: tools/build.sh
+        run: true
       - name: Try it on a simulated iPhone
         if: inputs.check
         run: tools/check.sh iOS-27-2 "iPhone 18 Pro Max"
       - name: Leave it all in the dev release
         if: always()
         run: |
-          gh release view dev > /dev/null 2>&1 || gh release create dev --prerelease --title "Newest build" \
+          gh release view clock-check > /dev/null 2>&1 || gh release create clock-check --prerelease --title "Clock check, temporary" \
             --notes "NyxTank.ipa is unsigned: a signing service signs it for your iPhone. The fish in it are made up."
-          gh release upload dev out/* --clobber
+          gh release upload clock-check out/shots.zip out/test.log out/phone.log --clobber
