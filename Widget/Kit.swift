@@ -54,6 +54,25 @@ final class Kit: Sendable {
         }
     }
 
+    /// A fish that swims alone, cut close: only as wide as what is drawn. `x` is where the middle of the picture belongs.
+    func piece(_ g: Layout.Group, _ part: Part) -> (image: UIImage, x: CGFloat) {
+        let m = g.members[0], s = m.s
+        let (from, to): (CGFloat, CGFloat) = switch part {
+        case .all: (g.isWhale ? -1.42 : -1.56, 1.06)
+        case .tail: (g.isWhale ? -1.42 : -1.56, -0.62)
+        case .body: (-1.08, 1.06)
+        }
+        let middle = (from + to) / 2 * s
+        let image = once("piece \(m.c.name) \(part.rawValue)") {
+            Art.picture((to - from) * s, g.h) { c in
+                c.translateBy(x: -middle, y: 0)
+                if part != .body { g.isWhale ? Art.whaleTail(c, s) : Art.fishTail(c, s, m.ink) }
+                if part != .tail { g.isWhale ? Art.whaleBody(c, s) : Art.fishBody(c, s, m.ink, striped: m.striped) }
+            }
+        }
+        return (image, middle + m.x)
+    }
+
     func water(_ mood: Mood) -> UIImage {
         once("water \(mood)") {
             Art.picture(4, size.height, scale: 1) { c in

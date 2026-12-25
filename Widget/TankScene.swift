@@ -15,7 +15,24 @@ struct TankScene: View {
     /// Only the bigger ones move their tails. Every tail costs six more turns.
     private static let wagging = 6
 
+    /// iOS asks for the placeholders of all sizes at once and stops a widget that is slow or big then. It covers
+    /// them with grey boxes anyway, so they are only water and sand.
+    var bare = false
+
     var body: some View {
+        if bare {
+            ZStack {
+                Pic(kit.water(mood), w: W, h: H).position(x: W / 2, y: H / 2)
+                Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
+            }
+            .frame(width: W, height: H)
+            .clipped()
+        } else {
+            tank
+        }
+    }
+
+    private var tank: some View {
         ZStack {
             Pic(kit.water(mood), w: W, h: H).position(x: W / 2, y: H / 2)
             beams
@@ -88,7 +105,8 @@ struct TankScene: View {
     @ViewBuilder
     private func drawn(_ g: Layout.Group, _ right: Bool, _ part: Kit.Part) -> some View {
         if g.members.count == 1, !g.missesOne {
-            Pic(kit.group(g, right: true, part)).scaleEffect(x: right ? 1 : -1, y: 1)
+            let piece = kit.piece(g, part)
+            Pic(piece.image).offset(x: piece.x, y: g.members[0].y).scaleEffect(x: right ? 1 : -1, y: 1)
         } else {
             Pic(kit.group(g, right: right, part))
         }

@@ -7,6 +7,7 @@ struct TankEntry: TimelineEntry {
     let kit: Kit
     var game = Game()
     var family = ""
+    var bare = false
 
     var mood: Mood { Mood(at: date) }
     var line: String {
@@ -24,9 +25,11 @@ struct TankEntry: TimelineEntry {
 }
 
 struct TankProvider: TimelineProvider {
-    func placeholder(in context: Context) -> TankEntry { TankEntry(date: .now, kit: .of(Feed.latest, context.displaySize)) }
+    func placeholder(in context: Context) -> TankEntry { TankEntry(date: .now, kit: .of(Feed.latest, context.displaySize), bare: true) }
 
-    func getSnapshot(in context: Context, completion: @escaping (TankEntry) -> Void) { completion(placeholder(in: context)) }
+    func getSnapshot(in context: Context, completion: @escaping (TankEntry) -> Void) {
+        completion(TankEntry(date: .now, kit: .of(Feed.latest, context.displaySize), family: context.isPreview ? "" : "\(context.family)"))
+    }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TankEntry>) -> Void) {
         let size = context.displaySize, family = "\(context.family)", real = !context.isPreview
@@ -42,10 +45,10 @@ struct TankProvider: TimelineProvider {
                 Logger(subsystem: "com.yhirsh.nyxtank", category: "whale").notice("whale \(family, privacy: .public) \(size.width)x\(size.height) cx \(g.cx) cy \(g.cy) X \(g.X) Y \(g.Y) period \(g.period) phase \(g.phase)")
             }
             #endif
-            // A new line from the crab and the light of the hour, four hours ahead. The swimming needs no entries.
+            // A new line from the crab and the light of the hour, two hours ahead. The swimming needs no entries.
             let hour = Calendar.current.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(3600)
             // During the game only what it needs: it has to be quick, and every entry takes memory.
-            let hours = (0 ..< (playing ? 0 : 3)).map { hour.addingTimeInterval(Double($0) * 3600) }
+            let hours = (0 ..< (playing ? 0 : 2)).map { hour.addingTimeInterval(Double($0) * 3600) }
             let dates = ([now] + (game.until > now ? [game.until] : []) + hours).sorted()
             // iOS allows a few dozen fresh looks a day.
             completion(Timeline(entries: dates.map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family) }, policy: Feed.address == nil ? .atEnd : .after(now.addingTimeInterval(20 * 60))))
@@ -64,7 +67,7 @@ struct NyxTankWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NyxTank", provider: TankProvider()) { entry in
-            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line, game: entry.game, family: entry.family)
+            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line, game: entry.game, family: entry.family, bare: entry.bare)
                 .containerBackground(for: .widget) { entry.mood.water[2].color }
         }
         .configurationDisplayName("Nyx Tank")

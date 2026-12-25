@@ -31,7 +31,7 @@ xcrun simctl bootstatus "$phone" -b > /dev/null
 xcrun simctl spawn "$phone" log stream --style compact --level default \
   --predicate 'subsystem == "com.yhirsh.nyxtank" OR subsystem == "com.clockhandkit" OR (process == "chronod" AND eventMessage CONTAINS[c] "nyxtank")' > out/phone.log 2>&1 & log=$!
 # How much memory the widget takes. iOS stops a widget at 30 MB, the simulator doesn't.
-(while sleep 1; do for p in $(pgrep -f 'NyxTankWidget.appex/'); do footprint "$p" 2> /dev/null | grep -m1 -E 'Footprint:'; done; done) > out/memory.log 2>&1 & memory=$!
+(while sleep 1; do for p in $(pgrep -f 'NyxTankWidget.appex/'); do footprint "$p" 2> /dev/null | grep -m1 -E 'Footprint:' | sed "s/^/$(date +%T) /"; done; done) > out/memory.log 2>&1 & memory=$!
 xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/null 2>&1 & film=$!
 xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
   -resultBundlePath Checks.xcresult > out/test.log 2>&1
