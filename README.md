@@ -41,6 +41,6 @@ The turning itself is a private effect of WidgetKit, found through [ClockHandKit
 
 Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures and a film from a simulated iPhone. On a simulated Home Screen no widget moves, not even a plain timer, so look at the fish in the widget gallery there. The fish in `Shared/tank.json` are made up.
 
-**On your own phone**, with a paid Apple Developer team: `tools/install.sh` builds, signs and installs on a Mac with Xcode, and `tools/install.sh --check` says what's missing. Widget push needs this signature. Your own `tank.json` and `turn.json` go into `private/`, which git ignores.
+**On your own phone**, with a paid Apple Developer team: `tools/install.sh` builds, signs and installs on a Mac with Xcode, and `tools/install.sh --check` says what's missing. With a free team, `tools/install.sh --test` installs a separate "Tank test" app instead, with its own ids and without widget push, good for 7 days. Widget push needs this signature. Your own `tank.json` and `turn.json` go into `private/`, which git ignores.
 
 YHirsh × Nyx
