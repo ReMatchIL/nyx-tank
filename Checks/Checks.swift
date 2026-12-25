@@ -73,6 +73,8 @@ final class Checks: XCTestCase {
         if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }
         wait(8); shot("clock-home")
         let arrow = home.buttons["Look again"].firstMatch
+        // It may have landed on the next page.
+        if !arrow.waitForExistence(timeout: 20) { home.swipeLeft(); wait(8); shot("clock-home-next") }
         for i in 0 ..< 3 {
             guard arrow.waitForExistence(timeout: 20) else { note("tree-arrow", home.debugDescription); XCTFail("no arrow"); return }
             arrow.tap(); wait(3); shot("clock-move-\(i)")
