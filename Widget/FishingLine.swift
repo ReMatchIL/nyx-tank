@@ -113,7 +113,7 @@ struct Touch: View {
         return Button(intent: ShowAlbum(family, open: true)) { Pic(kit.crab).padding(.bottom, 6 * q).contentShape(Rectangle()) }
             .buttonStyle(.plain)
             .accessibilityLabel("Show the album")
-            .position(x: W - 44 * q, y: water + 1 - 3 * q)
+            .position(x: W - 44 * q, y: water + 1 + 3 * q)
     }
 }
 
