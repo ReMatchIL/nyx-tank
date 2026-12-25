@@ -29,8 +29,14 @@ jobs:
         run: brew install xcodegen && xcodegen generate
       - name: Build the app, unsigned
         run: tools/build.sh
+      - name: Leave the app in the test release
+        run: |
+          gh release view lag-test > /dev/null 2>&1 || gh release create lag-test --prerelease --title "Newest build" \
+            --notes "NyxTank.ipa is unsigned: a signing service signs it for your iPhone. The fish in it are made up."
+          gh release upload lag-test out/* --clobber
       - name: Try it on a simulated iPhone
         if: inputs.check
+        timeout-minutes: 22
         run: tools/check.sh iOS-27-2 "iPhone 18 Pro Max"
       - name: Leave it all in the dev release
         if: always()
