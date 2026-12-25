@@ -1,33 +1,39 @@
 import SwiftUI
 import UIKit
 
-/// The pictures for one widget size. Drawn once and used by every entry of the timeline.
-final class Kit {
+/// The pictures for one widget size. Drawn when they are needed and shared by every entry of the timeline.
+final class Kit: Sendable {
     let tank: Tank
     let layout: Layout
     var size: CGSize { layout.size }
     var k: CGFloat { layout.k }
 
-    private var drawn: [String: UIImage] = [:]
+    /// iOS stops a widget that takes more than 30 MB, and one process draws every size on the Home Screen.
+    /// So all kits share one box of pictures. What doesn't fit any more is drawn again.
+    private static let box: NSCache<NSString, UIImage> = {
+        let box = NSCache<NSString, UIImage>()
+        box.totalCostLimit = 9 << 20
+        return box
+    }()
 
-    private static var last: Kit?
+    private let name: String
 
-    static func of(_ tank: Tank, _ size: CGSize) -> Kit {
-        if let last, last.size == size, last.tank.all == tank.all { return last }
-        let kit = Kit(tank, size)
-        last = kit
-        return kit
-    }
+    static func of(_ tank: Tank, _ size: CGSize) -> Kit { Kit(tank, size) }
 
     private init(_ tank: Tank, _ size: CGSize) {
         self.tank = tank
         layout = Layout(tank, size: size)
+        // The same fish at the same size are the same pictures.
+        var hash = Hasher()
+        hash.combine(tank.all); hash.combine(size.width); hash.combine(size.height)
+        name = String(hash.finalize())
     }
 
     private func once(_ key: String, _ make: () -> UIImage) -> UIImage {
-        if let image = drawn[key] { return image }
-        let image = make()
-        drawn[key] = image
+        let key = "\(name) \(key)" as NSString
+        if let image = Self.box.object(forKey: key) { return image }
+        let image = autoreleasepool(invoking: make)
+        Self.box.setObject(image, forKey: key, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
         return image
     }
 

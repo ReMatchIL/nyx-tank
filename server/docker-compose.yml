@@ -39,7 +39,7 @@ services:
       PYTHONUNBUFFERED: "1"
     command: ["python3", "-B", "/tank.py"]
     ports:
-      - "4747:4747"
+      - "0.0.0.0:4747:4747"               # IPv4 only: behind the router, so it stays at home
     volumes:
       - ./tank.py:/tank.py:ro
       - door:/run/tank

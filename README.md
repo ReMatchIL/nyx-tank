@@ -29,6 +29,6 @@ The turning itself is a private effect of WidgetKit, found through [ClockHandKit
 
 ## Build
 
-Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures from a simulated iPhone. The fish in `Shared/tank.json` are made up.
+Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures and a film from a simulated iPhone. On a simulated Home Screen no widget moves, not even a plain timer, so look at the fish in the widget gallery there. The fish in `Shared/tank.json` are made up.
 
 YHirsh × Nyx

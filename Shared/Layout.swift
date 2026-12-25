@@ -1,8 +1,8 @@
 import CoreGraphics
 
 /// Where everyone swims. Pure numbers, so the widget's picture and its motion agree.
-struct Layout {
-    struct Member {
+struct Layout: Sendable {
+    struct Member: Sendable {
         var c: Container
         var x: CGFloat, y: CGFloat, s: CGFloat
         var ink: Ink
@@ -10,7 +10,7 @@ struct Layout {
     }
 
     /// One fish, or a few small ones that move as one.
-    struct Group: Identifiable {
+    struct Group: Identifiable, Sendable {
         var members: [Member]
         var w: CGFloat, h: CGFloat
         var isWhale = false
@@ -51,10 +51,11 @@ struct Layout {
             let s = list.map(\.s).max() ?? 6
             for j in list.indices {
                 let dx = (dice.next() - 0.5) * 0.7, dy = (dice.next() - 0.5) * 0.5
-                list[j].x = (spots[j].0 + dx + (list.count > 1 ? 1.2 : -1.5)) * s
+                list[j].x = (spots[j].0 + dx + (list.count > 1 ? 1.3 : -1.5)) * s
                 list[j].y = (spots[j].1 + dy) * s
             }
-            return Group(members: list, w: s * (list.count > 1 ? 8.8 : 3.4), h: s * 4.6)
+            // Wide enough for the last one's tail, whichever way they look.
+            return Group(members: list, w: s * (list.count > 1 ? 9.6 : 3.9), h: s * 4.9)
         }
         if tiny { alone = Array(alone.prefix(9)); schools = Array(schools.prefix(2)) }
         else if low { alone = Array(alone.prefix(15)); schools = Array(schools.prefix(4)) }

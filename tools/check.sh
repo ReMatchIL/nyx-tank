@@ -24,7 +24,7 @@ json.dump(t, open('Shared/tank.json', 'w'))
 PY
 
 xcodebuild build-for-testing -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
-  CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES SWIFT_OPTIMIZATION_LEVEL=-O "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG PROBE" "$@" > out/test-build.log 2>&1 \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES SWIFT_OPTIMIZATION_LEVEL=-O "$@" > out/test-build.log 2>&1 \
   || { grep -E "error:" out/test-build.log | sort -u | head -40; tail -20 out/test-build.log; kill $server; exit 1; }
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b > /dev/null

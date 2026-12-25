@@ -45,13 +45,22 @@ final class Checks: XCTestCase {
         XCUIDevice.shared.press(.home)
         wait(1.5)
         shot("home-before")
-        // From the biggest to the smallest, each its own turn through the gallery. The last page is the bare clock hand:
-        // does that one move on the simulated Home Screen?
-        for size in [4, 1, 2, 3, 0] {
-            guard add(page: size) else { note("tree-\(size)", home.debugDescription); shot("stuck-\(size)"); XCUIDevice.shared.press(.home); wait(1); continue }
-            wait(4)
-            for i in 0 ..< 4 { shot("widget-\(size)-\(i)"); wait(1) }
+        guard add(page: 1) else { note("tree", home.debugDescription); shot("stuck"); return }
+        wait(6)
+        look(1)
+        // The rest through the menu of the widget itself.
+        for (size, name) in [(2, "Large widget"), (3, "Extra Large Portrait widget"), (0, "Small widget"), (3, "Extra Large Portrait widget")] {
+            home.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.17)).press(forDuration: 1.4)
+            wait(1)
+            guard tap(name, exact: true, timeout: 5) else { note("tree-\(size)", home.debugDescription); shot("stuck-\(size)"); XCUIDevice.shared.press(.home); wait(1); continue }
+            wait(9)
+            look(size)
         }
+    }
+
+    /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
+    private func look(_ size: Int) {
+        for i in 0 ..< 2 { shot("widget-\(size)-\(i)"); wait(1) }
     }
 
     /// Long press, Edit, Add Widget, search, swipe to the size, Add Widget, Done.

@@ -55,38 +55,5 @@ struct NyxTankWidget: Widget {
 
 @main
 struct NyxTankWidgets: WidgetBundle {
-    var body: some Widget {
-        NyxTankWidget()
-        #if PROBE
-        Probe()
-        #endif
-    }
+    var body: some Widget { NyxTankWidget() }
 }
-
-#if PROBE
-/// Only for the check on the simulated iPhone: one bare clock hand beside a running timer.
-/// It tells a widget that is too heavy to move from a Home Screen that moves nothing.
-struct Probe: Widget {
-    struct Entry: TimelineEntry { let date: Date }
-    struct Provider: TimelineProvider {
-        func placeholder(in context: Context) -> Entry { Entry(date: .now) }
-        func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(Entry(date: .now)) }
-        func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-            completion(Timeline(entries: [Entry(date: .now)], policy: .never))
-        }
-    }
-
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Probe", provider: Provider()) { entry in
-            VStack {
-                Rectangle().fill(.red).frame(width: 90, height: 8).hand(6)
-                Text(timerInterval: entry.date ... entry.date.addingTimeInterval(3600), countsDown: false).font(.title2.monospacedDigit())
-            }
-            .containerBackground(.white, for: .widget)
-        }
-        .configurationDisplayName("Probe")
-        .description("One bare hand.")
-        .supportedFamilies([.systemSmall])
-    }
-}
-#endif
