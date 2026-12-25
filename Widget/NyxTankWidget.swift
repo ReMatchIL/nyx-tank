@@ -1,12 +1,23 @@
+import OSLog
 import SwiftUI
 import WidgetKit
 
 struct TankEntry: TimelineEntry {
     let date: Date
     let kit: Kit
+    var game = Game()
+    var family = ""
 
     var mood: Mood { Mood(at: date) }
     var line: String {
+        switch game.line {
+        case .waiting: return "Pull when one is at the hook"
+        case .missed(let excuse): return excuse
+        case .caught(let fish):
+            let left = kit.tank.running.count - kit.caught(Album.all)
+            return fish.isWhale ? "You caught the whale?!" : left == 0 ? "That's all of them!" : "Nice. \(left) to go."
+        case .idle, .album: break
+        }
         let hours = Int(date.timeIntervalSince1970 / 3600), lines = kit.tank.lines
         return lines[hours % lines.count]
     }
@@ -18,14 +29,25 @@ struct TankProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (TankEntry) -> Void) { completion(placeholder(in: context)) }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TankEntry>) -> Void) {
-        let size = context.displaySize
+        let size = context.displaySize, family = "\(context.family)", real = !context.isPreview
         Task {
-            let kit = Kit.of(await Feed.ask() ?? Feed.latest, size), now = Date.now
+            // Someone is playing: the same fish as before, and no waiting for the server.
+            if !real || !Game.now(family).isPlayed { _ = await Feed.ask() }
+            // Only now, because a tap may have come while the server was thinking.
+            let game = real ? Game.now(family) : Game(), playing = game.isPlayed
+            let kit = Kit.of(playing ? Feed.shown(family) : real ? Feed.show(family) : Feed.latest, size), now = Date.now
+            #if targetEnvironment(simulator)
+            // For the check: where the whale should be, to compare with the pictures.
+            if let g = kit.layout.groups.first(where: \.isWhale) {
+                Logger(subsystem: "com.yhirsh.nyxtank", category: "whale").notice("whale \(family, privacy: .public) \(size.width)x\(size.height) cx \(g.cx) cy \(g.cy) X \(g.X) Y \(g.Y) period \(g.period) phase \(g.phase)")
+            }
+            #endif
             // A new line from the crab and the light of the hour, four hours ahead. The swimming needs no entries.
             let hour = Calendar.current.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(3600)
-            let dates = [now] + (0 ..< 3).map { hour.addingTimeInterval(Double($0) * 3600) }
+            let hours = (0 ..< (playing ? 1 : 3)).map { hour.addingTimeInterval(Double($0) * 3600) }
+            let dates = ([now] + (game.until > now ? [game.until] : []) + hours).sorted()
             // iOS allows a few dozen fresh looks a day.
-            completion(Timeline(entries: dates.map { TankEntry(date: $0, kit: kit) }, policy: Feed.address == nil ? .atEnd : .after(now.addingTimeInterval(20 * 60))))
+            completion(Timeline(entries: dates.map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family) }, policy: Feed.address == nil ? .atEnd : .after(now.addingTimeInterval(20 * 60))))
         }
     }
 }
@@ -41,7 +63,7 @@ struct NyxTankWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NyxTank", provider: TankProvider()) { entry in
-            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line)
+            TankScene(kit: entry.kit, mood: entry.mood, line: entry.line, game: entry.game, family: entry.family)
                 .containerBackground(for: .widget) { entry.mood.water[2].color }
         }
         .configurationDisplayName("Nyx Tank")

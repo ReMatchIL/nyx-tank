@@ -29,7 +29,7 @@ final class Kit: Sendable {
         name = String(hash.finalize())
     }
 
-    private func once(_ key: String, _ make: () -> UIImage) -> UIImage {
+    func once(_ key: String, _ make: () -> UIImage) -> UIImage {
         let key = "\(name) \(key)" as NSString
         if let image = Self.box.object(forKey: key) { return image }
         let image = autoreleasepool(invoking: make)
@@ -40,7 +40,7 @@ final class Kit: Sendable {
     enum Part: String { case all, tail, body }
 
     func group(_ g: Layout.Group, right: Bool, _ part: Part = .all) -> UIImage {
-        once("\(g.id) \(right) \(part.rawValue)") {
+        once("\(g.members.map(\.c.name).joined(separator: ",")) \(right) \(part.rawValue)") {
             Art.picture(g.w, g.h) { c in
                 for m in g.members {
                     c.saveGState()

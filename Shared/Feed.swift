@@ -8,9 +8,22 @@ enum Feed {
 
     /// The newest tank this phone has heard of.
     static var latest: Tank {
+        read(key) ?? .packed
+    }
+
+    private static func read(_ key: String) -> Tank? {
         guard address != nil, let data = UserDefaults.standard.data(forKey: key), let tank = try? Tank(json: data),
-              (tank.at ?? .now) > (Tank.packed.at ?? .distantPast) else { return .packed }
+              (tank.at ?? .now) > (Tank.packed.at ?? .distantPast) else { return nil }
         return tank
+    }
+
+    /// The tank a widget of this size is showing. While someone is fishing in it, it has to stay the same.
+    static func shown(_ family: String) -> Tank { read("shown \(family)") ?? .packed }
+
+    /// The newest tank, from now on the one this size shows.
+    static func show(_ family: String) -> Tank {
+        UserDefaults.standard.set(UserDefaults.standard.data(forKey: key), forKey: "shown \(family)")
+        return shown(family)
     }
 
     private static let line: URLSession = {

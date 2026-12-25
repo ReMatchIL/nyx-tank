@@ -4,6 +4,8 @@ struct TankScene: View {
     let kit: Kit
     let mood: Mood
     let line: String
+    let game: Game
+    let family: String
 
     private var W: CGFloat { kit.size.width }
     private var H: CGFloat { kit.size.height }
@@ -20,8 +22,11 @@ struct TankScene: View {
             bubbles
             plants
             server
-            ForEach(inOrder, id: \.self) { i in school(kit.layout.groups[i], wags: i < Self.wagging) }
+            ForEach(inOrder, id: \.self) { i in
+                if let g = free(kit.layout.groups[i]) { school(g, wags: i < Self.wagging) }
+            }
             ForEach(Array(kit.tank.crashed.prefix(3).enumerated()), id: \.offset) { i, _ in bellyUp(i) }
+            FishingLine(kit: kit, game: game)
             Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
             ForEach(Array(kit.tank.asleep.prefix(tiny ? 3 : 4).enumerated()), id: \.offset) { i, _ in sleeper(i) }
             Pic(kit.surface(mood)).swims(14, 1.5, every: 11).position(x: W / 2, y: kit.layout.top - 30)
@@ -31,12 +36,24 @@ struct TankScene: View {
         .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Fish tank: \(line)")
+        // Without a family it is only a picture, for example in the gallery.
+        .overlay { if !family.isEmpty { Touch(kit: kit, game: game, family: family) } }
     }
 
     /// The whale swims in front, so nobody hides its face.
     private var inOrder: [Int] {
         let g = kit.layout.groups
         return g.indices.filter { !g[$0].isWhale } + g.indices.filter { g[$0].isWhale }
+    }
+
+    /// Without the one on the hook. Nobody, if it swam alone.
+    private func free(_ g: Layout.Group) -> Layout.Group? {
+        guard case .caught(let fish) = game.line, g.members.contains(where: { $0.c.name == fish.name }) else { return g }
+        guard g.members.count > 1 else { return nil }
+        var rest = g
+        rest.members.removeAll { $0.c.name == fish.name }
+        rest.missesOne = true
+        return rest
     }
 
     private func school(_ g: Layout.Group, wags: Bool) -> some View {
@@ -70,7 +87,7 @@ struct TankScene: View {
     /// everyone keeps their place when they turn, and that takes a second picture.
     @ViewBuilder
     private func drawn(_ g: Layout.Group, _ right: Bool, _ part: Kit.Part) -> some View {
-        if g.members.count == 1 {
+        if g.members.count == 1, !g.missesOne {
             Pic(kit.group(g, right: true, part)).scaleEffect(x: right ? 1 : -1, y: 1)
         } else {
             Pic(kit.group(g, right: right, part))

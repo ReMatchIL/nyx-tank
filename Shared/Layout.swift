@@ -14,6 +14,8 @@ struct Layout: Sendable {
         var members: [Member]
         var w: CGFloat, h: CGFloat
         var isWhale = false
+        /// Someone of this school is on the hook. The others stay where they were.
+        var missesOne = false
         /// The path is an oval around `cx, cy`, `X` wide and `Y` high to each side, once around in `period` seconds.
         var cx: CGFloat = 0, cy: CGFloat = 0, X: CGFloat = 0, Y: CGFloat = 0
         var period: Double = 30, phase: Double = 0
