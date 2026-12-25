@@ -3,7 +3,7 @@ name: NyxTank
 options:
   bundleIdPrefix: com.yhirsh
   deploymentTarget:
-    iOS: "27.0"
+    iOS: "26.0"
 settings:
   base:
     MARKETING_VERSION: "0.3.0"

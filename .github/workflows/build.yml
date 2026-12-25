@@ -36,4 +36,4 @@ jobs:
         if: always()
         run: |
           gh release view fishing-early > /dev/null 2>&1 || gh release create fishing-early --prerelease --title "Temporary check" --notes "Made on iOS 26, for checking only."
-          rm -f out/NyxTank.ipa; gh release upload fishing-early out/* --clobber
+          find out -type f -empty -delete; rm -f out/NyxTank.ipa; gh release upload fishing-early out/* --clobber
