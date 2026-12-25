@@ -34,7 +34,7 @@ xcrun simctl spawn "$phone" log stream --style compact --level default \
 (while sleep 1; do for p in $(pgrep -f '(NyxTankWidget|WhoseTurn).appex/'); do footprint "$p" 2> /dev/null | grep -m1 -E 'Footprint:' | sed "s/^/$(date +%T) $(basename "$(ps -o comm= -p "$p")") /"; done; done) > out/memory.log 2>&1 & memory=$!
 xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/null 2>&1 & film=$!
 xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
-  -resultBundlePath Checks.xcresult > out/test.log 2>&1
+  ${ONLY:+"-only-testing:Checks/Checks/$ONLY"} -resultBundlePath Checks.xcresult > out/test.log 2>&1
 grep -E "Test Case .*(passed|failed)|error:" out/test.log | sort -u | head -30
 kill -INT $film; wait $film
 kill $log $server $memory

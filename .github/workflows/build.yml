@@ -7,6 +7,10 @@ on:
         description: Also try it on a simulated iPhone
         type: boolean
         default: true
+      only:
+        description: One check instead of all, like test3Clock
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -37,6 +41,8 @@ jobs:
       - name: Try it on a simulated iPhone
         if: inputs.check
         timeout-minutes: 25
+        env:
+          ONLY: ${{ inputs.only }}
         run: tools/check.sh iOS-27-2 "iPhone 18 Pro Max"
       - name: Leave it all in the dev release
         if: always()

@@ -63,7 +63,6 @@ final class Checks: XCTestCase {
         XCUIApplication().launch()
         wait(2)
         XCUIDevice.shared.press(.home); wait(1.5)
-        home.swipeLeft(); wait(1.5)
         guard gallery("clock") else { note("tree-clock", home.debugDescription); shot("clock-stuck"); return }
         let title = home.staticTexts["Whose Turn"]
         for _ in 0 ..< 8 where !title.isHittable { home.swipeLeft(); wait(0.8) }
