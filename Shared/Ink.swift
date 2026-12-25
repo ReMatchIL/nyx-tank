@@ -1,6 +1,16 @@
 import SwiftUI
 import UIKit
 
+/// Written in the sand. The app and the widget each show their own, because after an update iOS can still run the old widget.
+struct Version: View {
+    static let text = "v" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
+    var size: CGFloat = 9
+
+    var body: some View {
+        Text(Self.text).font(.system(size: size, weight: .semibold, design: .rounded)).foregroundStyle(Ink(0x3A2A14, 0.7).color)
+    }
+}
+
 struct Ink: Hashable, Sendable {
     var r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat
 

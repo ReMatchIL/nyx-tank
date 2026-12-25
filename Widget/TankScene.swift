@@ -46,6 +46,7 @@ struct TankScene: View {
             FishingLine(kit: kit, game: game)
             Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
             ForEach(Array(kit.tank.asleep.prefix(tiny ? 3 : 4).enumerated()), id: \.offset) { i, _ in sleeper(i) }
+            Version().position(x: W / 2, y: H - 9)
             Pic(kit.surface(mood)).swims(14, 1.5, every: 11).position(x: W / 2, y: kit.layout.top - 30)
             crab
         }

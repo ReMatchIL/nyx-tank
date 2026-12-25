@@ -60,6 +60,7 @@ struct TankScreen: View {
             .accessibilityIdentifier("tank")
         }
         .overlay(alignment: .topTrailing) { buttons }
+        .overlay(alignment: .bottom) { Version(size: 12).padding(.bottom, 4).allowsHitTesting(false).accessibilityIdentifier("version") }
         .sheet(isPresented: $showsList) { WhoIsHere(tank: tank, heard: heard) }
         .task(id: phase) { await listen() }
         .onChange(of: phase, initial: true) { _, now in
