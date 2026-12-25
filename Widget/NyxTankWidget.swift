@@ -19,6 +19,7 @@ struct TankEntry: TimelineEntry {
             return fish.isWhale ? "You caught the whale?!" : left == 0 ? "That's all of them!" : "Nice. \(left) to go."
         case .idle, .album: break
         }
+        if !family.isEmpty, Album.all.isEmpty { return "Tap the water to fish" }
         let hours = Int(date.timeIntervalSince1970 / 3600), lines = kit.tank.lines
         return lines[hours % lines.count]
     }

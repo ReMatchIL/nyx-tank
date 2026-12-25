@@ -89,9 +89,9 @@ struct Touch: View {
         .animation(.easeOut(duration: 0.25), value: game.line == .album)
     }
 
-    /// Not quite clear, so that it can be touched.
+    /// Not quite clear, so that it can be touched. Less than a hundredth counts as invisible, and iOS looks through it.
     private func glass(_ w: CGFloat, _ h: CGFloat) -> some View {
-        Color.white.opacity(0.001).frame(width: w, height: h).contentShape(Rectangle())
+        Color.white.opacity(0.02).frame(width: w, height: h).contentShape(Rectangle())
     }
 
     private var net: some View {
@@ -109,10 +109,11 @@ struct Touch: View {
 
     private var crab: some View {
         let q = kit.crabScale
-        return Button(intent: ShowAlbum(family, open: true)) { glass(64 * q, 50 * q) }
+        // The crab itself, not glass in front of it.
+        return Button(intent: ShowAlbum(family, open: true)) { Pic(kit.crab).padding(.bottom, 6 * q).contentShape(Rectangle()) }
             .buttonStyle(.plain)
             .accessibilityLabel("Show the album")
-            .position(x: W - 40 * q, y: water)
+            .position(x: W - 44 * q, y: water + 1 - 3 * q)
     }
 }
 

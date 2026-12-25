@@ -111,6 +111,8 @@ extension Layout {
 
 // MARK: What a tap does
 
+// Apple wants these in the app and in the widget, although they run in the widget.
+
 /// Drops the hook. It carries the widget's size along, because an intent can't ask for it.
 struct Cast: AppIntent {
     static let title: LocalizedStringResource = "Drop the hook"

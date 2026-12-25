@@ -187,7 +187,8 @@ struct TankScene: View {
         let q = kit.crabScale, x = W - 44 * q, y = ground + 2
         let speech = kit.speech(line)
         return ZStack {
-            Pic(kit.crab).position(x: x, y: y - 1)
+            // With the game on, the crab is a button and stands in Touch.
+            if family.isEmpty || game.line == .waiting || game.line == .album { Pic(kit.crab).position(x: x, y: y - 1) }
             if !tiny {
                 Pic(speech).position(x: W - 12 - speech.size.width / 2, y: y - 19 * q - speech.size.height / 2)
             }
