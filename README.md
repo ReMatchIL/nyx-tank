@@ -9,6 +9,8 @@ A fish tank for the iPhone, where every container on a home server is a fish.
 
 **Fishing, on the widget.** Tap the water to drop the hook, tap again when someone's mouth is at it. Whoever you catch goes into the album, and a tap on the crab opens it. The whale only bites right at its mouth.
 
+**Fresh fish on demand.** The Shortcuts app has an action, "Refresh the Tank", for example for an automation.
+
 **Live.** `tank.json` can name a `feed`: an address, for example of the server at home, that answers with the same kind of file.
 
 ```json

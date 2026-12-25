@@ -12,7 +12,7 @@ final class Kit: Sendable {
     /// So all kits share one box of pictures. What doesn't fit any more is drawn again.
     private static let box: NSCache<NSString, UIImage> = {
         let box = NSCache<NSString, UIImage>()
-        box.totalCostLimit = 9 << 20
+        box.totalCostLimit = 7 << 20
         return box
     }()
 

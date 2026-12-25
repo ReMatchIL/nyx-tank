@@ -69,6 +69,8 @@ final class Checks: XCTestCase {
         let water = home.coordinate(withNormalizedOffset: CGVector(dx: size == 0 ? 0.24 : 0.5, dy: 0.17))
         let tank = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Fish tank: '")).firstMatch
         var story = ""
+        // Until the widget is drawn, a tap would open the app.
+        _ = tank.waitForExistence(timeout: 40)
         for i in 0 ..< 12 {
             water.tap(); wait(1.8)
             if i == 0 { shot("fishing-\(size)-hook") }
@@ -80,7 +82,7 @@ final class Checks: XCTestCase {
             if i == 0 { shot("fishing-\(size)-first") }
             if line.contains("to go") || line.contains("whale") { shot("fishing-\(size)-caught"); break }
         }
-        wait(10); shot("fishing-\(size)-calm")
+        wait(11); shot("fishing-\(size)-calm")
         story += "calm: \(tank.exists ? tank.label : "?")\n"
         if tap("Show the album", exact: true, timeout: 4) {
             wait(2); shot("fishing-\(size)-album")

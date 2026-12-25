@@ -78,8 +78,8 @@ struct Touch: View {
             case .waiting:
                 Button(intent: Reel(family, kit.size)) { glass(W, water) }
                     .buttonStyle(.plain)
-                    .position(x: W / 2, y: water / 2)
                     .accessibilityLabel("Pull the hook up")
+                    .position(x: W / 2, y: water / 2)
             default:
                 net
                 crab
@@ -95,15 +95,15 @@ struct Touch: View {
     }
 
     private var net: some View {
-        let columns = max(4, Int(W / 52)), rows = max(3, Int(water / 54))
+        let columns = max(4, Int(W / 60)), rows = max(3, Int(water / 64))
         let w = W / CGFloat(columns), top = kit.layout.top * 0.5, h = (water - top) / CGFloat(rows)
         return ForEach(0 ..< columns * rows, id: \.self) { i in
             let x = (CGFloat(i % columns) + 0.5) * w, y = top + (CGFloat(i / columns) + 0.5) * h
             Button(intent: Cast(family, kit.size, x: x, y: y, reach: h)) { glass(w, h) }
                 .buttonStyle(.plain)
-                .position(x: x, y: y)
-                .accessibilityHidden(i != columns * rows / 2)
                 .accessibilityLabel("Drop the hook")
+                .accessibilityHidden(i != columns * rows / 2)
+                .position(x: x, y: y)
         }
     }
 
@@ -111,8 +111,8 @@ struct Touch: View {
         let q = kit.crabScale
         return Button(intent: ShowAlbum(family, open: true)) { glass(64 * q, 50 * q) }
             .buttonStyle(.plain)
-            .position(x: W - 40 * q, y: water)
             .accessibilityLabel("Show the album")
+            .position(x: W - 40 * q, y: water)
     }
 }
 

@@ -44,7 +44,8 @@ struct TankProvider: TimelineProvider {
             #endif
             // A new line from the crab and the light of the hour, four hours ahead. The swimming needs no entries.
             let hour = Calendar.current.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(3600)
-            let hours = (0 ..< (playing ? 1 : 3)).map { hour.addingTimeInterval(Double($0) * 3600) }
+            // During the game only what it needs: it has to be quick, and every entry takes memory.
+            let hours = (0 ..< (playing ? 0 : 3)).map { hour.addingTimeInterval(Double($0) * 3600) }
             let dates = ([now] + (game.until > now ? [game.until] : []) + hours).sorted()
             // iOS allows a few dozen fresh looks a day.
             completion(Timeline(entries: dates.map { TankEntry(date: $0, kit: kit, game: game.at($0), family: family) }, policy: Feed.address == nil ? .atEnd : .after(now.addingTimeInterval(20 * 60))))
