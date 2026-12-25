@@ -1,0 +1,11 @@
+{
+  "projects": [
+    {
+      "id": "bakery",
+      "name": "Moon Bakery",
+      "turn": { "side": "you", "what": "Vanilla or black sesame frosting on the moon cake?", "since": 1798207200 },
+      "others": [{ "side": "claude", "what": "Oven timer page", "since": 1798208400 }]
+    },
+    { "id": "library", "name": "Night Library", "turn": null }
+  ]
+}

@@ -6,8 +6,8 @@ options:
     iOS: "27.0"
 settings:
   base:
-    MARKETING_VERSION: "0.4.0"
-    CURRENT_PROJECT_VERSION: "10"
+    MARKETING_VERSION: "0.5.0"
+    CURRENT_PROJECT_VERSION: "11"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
@@ -19,6 +19,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    # For widget push. Only a signature of your own Apple Developer team can carry it; other signatures leave it out.
+    entitlements:
+      path: App/NyxTank.entitlements
+      properties: { aps-environment: development }
     info:
       path: App/Info.plist
       properties:
@@ -66,12 +70,18 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank.turn
         APPLICATION_EXTENSION_API_ONLY: "YES"
+    # For widget push. Only a signature of your own Apple Developer team can carry it; other signatures leave it out.
+    entitlements:
+      path: Turn/WhoseTurn.entitlements
+      properties: { aps-environment: development }
     info:
       path: Turn/Info.plist
       properties:
         CFBundleDisplayName: Whose Turn
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSLocalNetworkUsageDescription: Your server at home knows whose turn it is. This is how the clock hears from it.
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   Checks:

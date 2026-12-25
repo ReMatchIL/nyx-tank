@@ -10,3 +10,9 @@ Payload/
 shots/
 build-sim/
 *.xcresult
+App/NyxTank.entitlements
+Turn/WhoseTurn.entitlements
+*.p8
+*.mobileprovision
+private/
+build-mac/

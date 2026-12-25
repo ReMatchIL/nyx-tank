@@ -17,13 +17,15 @@ struct Project: Identifiable {
     /// Nothing here means nobody waits for anybody.
     let turn: Waiting?
     var others: [Waiting] = []
+    /// Said in place of "nobody is waiting", when there is a reason that we don't know.
+    var note: String?
 
     /// From this moment the flag is down.
     var flagFalls: Date? { turn?.side == .you ? turn?.since.addingTimeInterval(3600) : nil }
 }
 
-/// Where the clock gets its projects. For now they are all made up, and "Look again" plays the next move,
-/// so that you can see the turn change hands.
+/// Where the clock gets its projects: from the server if turn.json names one. If not they are made up,
+/// and "Look again" plays the next move, so that you can see the turn change hands.
 enum Board {
     private struct Story {
         let id: String, name: String
@@ -57,7 +59,9 @@ enum Board {
         return now
     }
 
-    static var projects: [Project] {
+    static var projects: [Project] { Line.isReal ? Line.latest : madeUp }
+
+    private static var madeUp: [Project] {
         let began = Self.began
         return stories.map { story in
             let played = memory.integer(forKey: "move \(story.id)"), (side, what) = story.moves[played % story.moves.count]
@@ -69,12 +73,16 @@ enum Board {
         }
     }
 
-    static func project(_ id: String?) -> Project {
+    static func project(_ id: String?, name: String? = nil) -> Project {
         let all = projects
-        return all.first { $0.id == id } ?? all[0]
+        if let found = all.first(where: { $0.id == id }) { return found }
+        // Picked, but the server doesn't mention it. Another project in its place would be a lie.
+        if let id, Line.isReal { return Project(id: id, name: name ?? id, turn: nil, note: "The server doesn't mention this project.") }
+        return all.first ?? Project(id: "", name: "Whose Turn", turn: nil, note: "No word from the server yet.")
     }
 
     static func playNext(_ id: String) {
+        guard !Line.isReal else { return }
         memory.set(memory.integer(forKey: "move \(id)") + 1, forKey: "move \(id)")
         memory.set(Date.now, forKey: "since \(id)")
     }

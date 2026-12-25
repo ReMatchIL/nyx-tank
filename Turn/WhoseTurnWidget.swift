@@ -9,12 +9,14 @@ struct TurnEntry: TimelineEntry {
 }
 
 struct TurnProvider: AppIntentTimelineProvider {
-    private func entry(_ pick: PickProject) -> TurnEntry { TurnEntry(date: .now, project: Board.project(pick.project?.id), checked: .now) }
+    private func entry(_ pick: PickProject) -> TurnEntry { TurnEntry(date: .now, project: Board.project(pick.project?.id, name: pick.project?.name), checked: Line.isReal ? Line.heard ?? .now : .now) }
 
     func placeholder(in context: Context) -> TurnEntry { entry(PickProject()) }
     func snapshot(for pick: PickProject, in context: Context) async -> TurnEntry { entry(pick) }
 
     func timeline(for pick: PickProject, in context: Context) async -> Timeline<TurnEntry> {
+        await Line.ask()
+        await Line.report(WidgetCenter.shared.currentPushInfo?.token)
         let first = entry(pick)
         var entries = [first]
         // The time and the hands run by themselves. Only the falling flag needs a new picture, and its moment is known.
@@ -36,10 +38,10 @@ struct TurnView: View {
         switch project.turn?.side {
         case .you: "Your turn"
         case .claude: "Claude's turn"
-        case nil: "All clear"
+        case nil: project.note == nil ? "All clear" : "No idea"
         }
     }
-    private var what: String { project.turn?.what ?? "Nobody is waiting for anybody here." }
+    private var what: String { project.turn?.what ?? project.note ?? "Nobody is waiting for anybody here." }
 
     var body: some View {
         GeometryReader { geo in
@@ -167,6 +169,7 @@ struct WhoseTurnWidget: Widget {
             .description("Where one Claude project stands: who has to move, and for how long.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
             .contentMarginsDisabled()
+            .pushHandler(TurnPush.self)
             // The color says whose turn it is, so iOS shouldn't take it away.
             .containerBackgroundRemovable(false)
     }

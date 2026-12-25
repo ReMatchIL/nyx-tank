@@ -25,6 +25,8 @@ In the app, tap a fish to see who it is and tap the water to feed them. Tilt the
 
 A second widget in the same app (`Turn/`): one Claude project as a chess clock. The side that has to move runs, with the time and what it is about, and after an hour on your side the flag falls. Pick the project under Edit Widget. The projects are made up for now, and the round arrow plays the next move. Time and hands run without a refresh. For everything else there is a Shortcuts action, "Refresh Whose Turn".
 
+**With real projects.** `Turn/turn.json` can name a `feed` and a `key`. `server/turn/` has the other side, one file for Node without packages: it keeps the newest state, tells the widget, and pokes the phone through Apple's widget push when a turn changes. iOS limits how many pokes get through, so the widget also looks by itself about every twenty minutes. A poke carries no content, the widget still has to reach the feed.
+
 ## How can a widget swim?
 
 iOS doesn't let a widget play animations. The one thing it moves by itself is a clock hand: a turn at a constant speed. Everything here is made of such turns:
@@ -38,5 +40,7 @@ The turning itself is a private effect of WidgetKit, found through [ClockHandKit
 ## Build
 
 Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures and a film from a simulated iPhone. On a simulated Home Screen no widget moves, not even a plain timer, so look at the fish in the widget gallery there. The fish in `Shared/tank.json` are made up.
+
+**On your own phone**, with a paid Apple Developer team: `tools/install.sh` builds, signs and installs on a Mac with Xcode, and `tools/install.sh --check` says what's missing. Widget push needs this signature. Your own `tank.json` and `turn.json` go into `private/`, which git ignores.
 
 YHirsh × Nyx

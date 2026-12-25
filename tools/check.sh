@@ -22,6 +22,12 @@ import json, sys
 t = json.load(open('/tmp/tank.json')); t['feed'] = f'http://{sys.argv[1]}:8765/tank.json'
 json.dump(t, open('Shared/tank.json', 'w'))
 PY
+# test4Real is about real projects: from the real server, with made-up content.
+if [ "${ONLY:-}" = test4Real ]; then
+  mkdir -p /tmp/turn
+  TURN_KEY='only for this check, nothing secret' PORT=8766 FOLDER=/tmp/turn node server/turn/turn.mjs > out/turn.log 2>&1 & turn=$!
+  echo "{\"feed\":\"http://$here:8766/turn.json\",\"key\":\"only for this check, nothing secret\"}" > Turn/turn.json
+fi
 
 xcodebuild build-for-testing -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES SWIFT_OPTIMIZATION_LEVEL=-O "$@" > out/test-build.log 2>&1 \
@@ -37,8 +43,9 @@ xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -des
   ${ONLY:+"-only-testing:Checks/Checks/$ONLY"} -resultBundlePath Checks.xcresult > out/test.log 2>&1
 grep -E "Test Case .*(passed|failed)|error:" out/test.log | sort -u | head -30
 kill -INT $film; wait $film
-kill $log $server $memory
+kill $log $server $memory ${turn:-}
 cp /tmp/tank.json Shared/tank.json
+[ -z "${turn:-}" ] || echo '{ "feed": null, "key": null }' > Turn/turn.json
 grep -hE "drawn in|no answer" out/phone.log | head -20
 grep -oE 'Footprint: [0-9.]+ [KMG]B' out/memory.log | sort -t: -k2 -V | uniq -c | tail -5
 xcrun xcresulttool export attachments --path Checks.xcresult --output-path shots

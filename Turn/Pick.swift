@@ -13,8 +13,15 @@ struct ProjectChoice: AppEntity {
 struct ProjectChoices: EntityQuery {
     private var all: [ProjectChoice] { Board.projects.map { ProjectChoice(id: $0.id, name: $0.name) } }
 
-    func entities(for ids: [String]) async throws -> [ProjectChoice] { all.filter { ids.contains($0.id) } }
-    func suggestedEntities() async throws -> [ProjectChoice] { all }
+    /// Also the ones the server doesn't mention now, or the widget would forget what was picked.
+    func entities(for ids: [String]) async throws -> [ProjectChoice] {
+        let all = all
+        return ids.compactMap { id in all.first { $0.id == id } ?? (Line.isReal ? ProjectChoice(id: id, name: id) : nil) }
+    }
+    func suggestedEntities() async throws -> [ProjectChoice] {
+        await Line.ask()
+        return all
+    }
     func defaultResult() async -> ProjectChoice? { all.first }
 }
 
