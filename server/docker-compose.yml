@@ -1,0 +1,48 @@
+# The server side of Nyx Tank: tells the app and its widgets who lives on this Docker host.
+#   docker compose up -d
+# and then http://<address of this machine>:4747/tank.json is the feed. Keep it inside your home network.
+name: tank
+
+services:
+  # Docker's own door, opened for two questions only: who is there, and how much memory do they use.
+  tank-door:
+    image: wollomatic/socket-proxy:1.13.1
+    container_name: tank-door
+    restart: unless-stopped
+    network_mode: none
+    user: "0:0"                           # to open /var/run/docker.sock; everything else is taken away below
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    command:
+      - '-loglevel=warn'
+      - '-proxysocketendpoint=/run/tank/docker.sock'
+      - '-proxysocketendpointfilemode=0666'
+      - '-allowGET=/containers/(json|[0-9a-f]{64}/stats)'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - door:/run/tank
+
+  tank:
+    image: python:3-alpine
+    container_name: tank
+    restart: unless-stopped
+    depends_on: [tank-door]
+    init: true
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    environment:
+      PYTHONUNBUFFERED: "1"
+    command: ["python3", "-B", "/tank.py"]
+    ports:
+      - "4747:4747"
+    volumes:
+      - ./tank.py:/tank.py:ro
+      - door:/run/tank
+
+volumes:
+  door:
