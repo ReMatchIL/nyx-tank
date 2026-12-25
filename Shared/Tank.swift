@@ -21,6 +21,8 @@ struct Container: Hashable, Identifiable, Sendable {
 /// What the tank shows: read from tank.json, which holds made-up fish in this repo.
 struct Tank: Sendable {
     var at: Date?
+    /// Where to ask for fresher fish, if there is such a place.
+    var feed: URL?
     var running: [Container]
     var asleep: [Container]
     var crashed: [Container]
@@ -30,6 +32,7 @@ struct Tank: Sendable {
 
     private struct File: Decodable {
         var at: Double?
+        var feed: String?
         var running: [String: Double]
         var asleep: [String]?
         var crashed: [String]?
@@ -37,17 +40,22 @@ struct Tank: Sendable {
 
     init(json: Data) throws {
         let file = try JSONDecoder().decode(File.self, from: json)
+        // A tank this size is full. Longer names wouldn't fit on a tag either.
+        func tidy(_ names: [String]) -> [String] { Array(Set(names.map { String($0.prefix(40)) })).sorted() }
         at = file.at.map { Date(timeIntervalSince1970: $0) }
+        feed = file.feed.flatMap(URL.init(string:))
         running = file.running
-            .map { Container(name: $0.key, mb: max(0, $0.value), state: .running) }
+            .map { Container(name: String($0.key.prefix(40)), mb: min(1_000_000, max(0, $0.value)), state: .running) }
             .sorted { $0.mb == $1.mb ? $0.name < $1.name : $0.mb > $1.mb }
-        asleep = (file.asleep ?? []).sorted().map { Container(name: $0, mb: 0, state: .asleep) }
-        crashed = (file.crashed ?? []).sorted().map { Container(name: $0, mb: 0, state: .crashed) }
+        if running.count > 90 { running.removeLast(running.count - 90) }
+        asleep = tidy(file.asleep ?? []).map { Container(name: $0, mb: 0, state: .asleep) }
+        crashed = tidy(file.crashed ?? []).map { Container(name: $0, mb: 0, state: .crashed) }
     }
 
     static let empty = try! Tank(json: Data(#"{"running":{}}"#.utf8))
 
-    static let bundled: Tank = {
+    /// The one that came with the app.
+    static let packed: Tank = {
         guard let url = Bundle.main.url(forResource: "tank", withExtension: "json"),
               let data = try? Data(contentsOf: url), let tank = try? Tank(json: data) else { return .empty }
         return tank

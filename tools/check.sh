@@ -12,13 +12,32 @@ for r, devices in json.load(sys.stdin)['devices'].items():
             if d['name'] == '$name': print(d['udid'])" | head -1)
 echo "$name on $runtime: $phone"
 [ -n "$phone" ] || { xcrun simctl list devices available; exit 1; }
+
+# The fish follow a pretend server at this Mac's own address, like the real one at home.
+cp Shared/tank.json /tmp/tank.json
+here=$(ipconfig getifaddr en0 || echo 127.0.0.1)
+python3 tools/pretend.py /tmp/tank.json 8765 > out/pretend.log 2>&1 & server=$!
+python3 - "$here" <<'PY'
+import json, sys
+t = json.load(open('/tmp/tank.json')); t['feed'] = f'http://{sys.argv[1]}:8765/tank.json'
+json.dump(t, open('Shared/tank.json', 'w'))
+PY
+
+xcodebuild build-for-testing -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES SWIFT_OPTIMIZATION_LEVEL=-O "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG PROBE" "$@" > out/test-build.log 2>&1 \
+  || { grep -E "error:" out/test-build.log | sort -u | head -40; tail -20 out/test-build.log; kill $server; exit 1; }
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b > /dev/null
+xcrun simctl spawn "$phone" log stream --style compact --level default \
+  --predicate 'subsystem == "com.yhirsh.nyxtank" OR subsystem == "com.clockhandkit" OR (process == "chronod" AND eventMessage CONTAINS[c] "nyxtank")' > out/phone.log 2>&1 & log=$!
 xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/null 2>&1 & film=$!
-xcodebuild test -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
-  -resultBundlePath Checks.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES "$@" > out/test.log 2>&1
+xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
+  -resultBundlePath Checks.xcresult > out/test.log 2>&1
 grep -E "Test Case .*(passed|failed)|error:" out/test.log | sort -u | head -30
 kill -INT $film; wait $film
+kill $log $server
+cp /tmp/tank.json Shared/tank.json
+grep -hE "drawn in|no answer" out/phone.log | head -20
 xcrun xcresulttool export attachments --path Checks.xcresult --output-path shots
 python3 - <<'PY'
 import json, os, shutil

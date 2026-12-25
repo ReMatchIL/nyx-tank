@@ -1,5 +1,10 @@
+import OSLog
 import SwiftUI
 import UIKit
+import WidgetKit
+
+/// How long things take. The check on the simulated iPhone reads it.
+private let clock = Logger(subsystem: "com.yhirsh.nyxtank", category: "clock")
 
 @main
 struct NyxTankApp: App {
@@ -9,7 +14,10 @@ struct NyxTankApp: App {
 }
 
 struct TankScreen: View {
-    @State private var world = World(.bundled)
+    @State private var world = World(Feed.latest)
+    @State private var tank = Feed.latest
+    /// When the server last answered.
+    @State private var heard: Date?
     @State private var shelf = Shelf()
     @State private var tilt = Tilt()
     /// No light picked means the light of the hour.
@@ -23,7 +31,8 @@ struct TankScreen: View {
         private var props: Props?
         func props(_ world: World, _ mood: Mood) -> Props {
             if let props, props.mood == mood, props.size == world.size { return props }
-            let made = Props(world, mood)
+            let began = Date.now, made = Props(world, mood)
+            clock.notice("light drawn in \(Int(Date.now.timeIntervalSince(began) * 1000)) ms")
             props = made
             return made
         }
@@ -34,8 +43,10 @@ struct TankScreen: View {
             let insets = geo.safeAreaInsets
             TimelineView(.animation(paused: phase == .background)) { frame in
                 Canvas { g, size in
+                    let empty = world.size.width == 0, began = Date.now
                     world.fill(size, top: insets.top, bottom: insets.bottom)
                     guard world.size.width > 0 else { return }
+                    if empty { clock.notice("\(world.fish.count) fish drawn in \(Int(Date.now.timeIntervalSince(began) * 1000)) ms") }
                     world.step(to: frame.date)
                     let lines = world.tank.lines
                     Stage(world: world, props: shelf.props(world, light ?? Mood(at: frame.date)), lean: tilt.now(), line: lines[line % lines.count]).draw(g)
@@ -49,12 +60,27 @@ struct TankScreen: View {
             .accessibilityIdentifier("tank")
         }
         .overlay(alignment: .topTrailing) { buttons }
-        .sheet(isPresented: $showsList) { WhoIsHere(tank: world.tank) }
+        .sheet(isPresented: $showsList) { WhoIsHere(tank: tank, heard: heard) }
+        .task(id: phase) { await listen() }
         .onChange(of: phase, initial: true) { _, now in
             now == .active ? tilt.start() : tilt.stop()
             // On a charger it stays on, like a tank on a desk.
             UIDevice.current.isBatteryMonitoringEnabled = true
             UIApplication.shared.isIdleTimerDisabled = now == .active && UIDevice.current.batteryState != .unplugged && UIDevice.current.batteryState != .unknown
+        }
+    }
+
+    /// While the tank is open it follows the server, and the widgets hear about anything big.
+    private func listen() async {
+        guard phase == .active, Feed.address != nil else { return }
+        while !Task.isCancelled {
+            if let new = await Feed.ask(), !Task.isCancelled {
+                let moved = new.all.map(\.state) != tank.all.map(\.state) || new.all.count != tank.all.count
+                tank = new; heard = .now
+                world.update(new)
+                if moved { WidgetCenter.shared.reloadAllTimelines() }
+            }
+            try? await Task.sleep(for: .seconds(5))
         }
     }
 

@@ -33,6 +33,9 @@ final class Checks: XCTestCase {
         app.buttons["light"].tap(); wait(0.6); shot("app-night")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.93)).tap(); wait(0.4); shot("app-crab")
         app.buttons["list"].tap(); wait(1.2); shot("app-list")
+        app.buttons["Done"].tap()
+        // By now the pretend server has news. See tools/pretend.py.
+        for i in 0 ..< 14 { shot("live-\(String(format: "%02d", i))"); wait(2.2) }
         XCTAssertEqual(app.state, .runningForeground)
     }
 
@@ -42,16 +45,12 @@ final class Checks: XCTestCase {
         XCUIDevice.shared.press(.home)
         wait(1.5)
         shot("home-before")
-        // From the biggest to the smallest, each its own turn through the gallery.
-        #if NO_TALL
-        let sizes = [2, 1, 0]
-        #else
-        let sizes = [3, 2, 1, 0]
-        #endif
-        for size in sizes {
+        // From the biggest to the smallest, each its own turn through the gallery. The last page is the bare clock hand:
+        // does that one move on the simulated Home Screen?
+        for size in [4, 1, 2, 3, 0] {
             guard add(page: size) else { note("tree-\(size)", home.debugDescription); shot("stuck-\(size)"); XCUIDevice.shared.press(.home); wait(1); continue }
-            wait(3)
-            for i in 0 ..< 5 { shot("widget-\(size)-\(i)"); wait(0.5) }
+            wait(4)
+            for i in 0 ..< 4 { shot("widget-\(size)-\(i)"); wait(1) }
         }
     }
 
@@ -59,6 +58,9 @@ final class Checks: XCTestCase {
     private func add(page: Int) -> Bool {
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2.2)
         wait(1)
+        // A long press on an icon or a widget opens its menu first.
+        let edit = home.buttons.matching(NSPredicate(format: "label == %@", "Edit Home Screen")).firstMatch
+        if edit.exists { edit.tap(); wait(1.2) }
         shot("step-edit-\(page)")
         guard tap("Edit", exact: true) else { return false }
         wait(0.8)

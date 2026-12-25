@@ -4,3 +4,8 @@ Widget/Info.plist
 build/
 .DS_Store
 *.ipa
+out/
+Payload/
+shots/
+build-sim/
+*.xcresult

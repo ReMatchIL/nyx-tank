@@ -54,13 +54,16 @@ struct Stage {
         bottom(g)
         for f in world.fish { fish(g, f) }
         flakes(g)
-        for (i, _) in world.tank.crashed.prefix(5).enumerated() { bellyUp(g, i) }
+        for (i, c) in world.tank.crashed.prefix(5).enumerated() { bellyUp(g, i, there: arrived(c)) }
         bubbles(g)
         sand(g)
         surface(g)
         crab(g)
         tag(g)
     }
+
+    /// 0 while the fish is still on its way there, 1 when it has arrived or was there all along.
+    private func arrived(_ c: Container) -> Double { Double(world.who(c.name)?.gone ?? 1) }
 
     private func beams(_ g: GraphicsContext) {
         var g = g
@@ -95,12 +98,14 @@ struct Stage {
 
     private func fish(_ g: GraphicsContext, _ f: World.Fish) {
         var c = g
+        if f.gone > 0 { c.opacity = Double(1 - f.gone) }
         c.translateBy(x: f.p.x - lean * (f.s * 0.35), y: f.p.y)
-        let tilt = atan2(f.v.dy, max(18, abs(f.v.dx))) * 0.55 * (f.facing >= 0 ? 1 : -1), big = 1 + 0.16 * sin(f.gulp * .pi)
+        let tilt = atan2(f.v.dy, max(18, abs(f.v.dx))) * 0.55 * (f.facing >= 0 ? 1 : -1) * (1 - f.roll), big = 1 + 0.16 * sin(f.gulp * .pi)
         c.rotate(by: .radians(Double(tilt)))
         // Turning is a scale from 1 through 0 to -1, as if it swam around.
-        let turn = abs(f.facing) < 0.12 ? (f.facing < 0 ? -0.12 : 0.12) : f.facing
-        c.scaleBy(x: turn * big, y: big)
+        // So is rolling over on its back.
+        func edge(_ x: CGFloat) -> CGFloat { abs(x) < 0.12 ? (x < 0 ? -0.12 : 0.12) : x }
+        c.scaleBy(x: edge(f.facing) * big, y: edge(cos(f.roll * .pi)) * big)
         let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
         var tail = c
         if f.isWhale {
@@ -132,11 +137,12 @@ struct Stage {
 
     private func sand(_ g: GraphicsContext) {
         g.draw(props.sand, in: CGRect(x: -20 - lean * 8, y: world.ground - 8, width: W + 40, height: props.floor + 8))
-        for (i, _) in world.tank.asleep.prefix(5).enumerated() {
-            let x = (24 + CGFloat(i) * 27) * k * 0.95 - lean * 8, y = world.ground + 3, up = (t * 0.22 + CGFloat(i) * 0.37).truncatingRemainder(dividingBy: 1)
-            g.draw(props.sleeper, at: CGPoint(x: x, y: y + sin(t * 0.9 + CGFloat(i)) * 0.8))
+        for (i, c) in world.tank.asleep.prefix(5).enumerated() {
+            let bed = world.bed(i), x = bed.x - lean * 8, y = bed.y, up = (t * 0.22 + CGFloat(i) * 0.37).truncatingRemainder(dividingBy: 1)
             var z = g
-            z.opacity = Double(min(1, min(up * 5, (1 - up) * 2.2)))
+            z.opacity = arrived(c)
+            z.draw(props.sleeper, at: CGPoint(x: x, y: y + sin(t * 0.9 + CGFloat(i)) * 0.8))
+            z.opacity *= Double(min(1, min(up * 5, (1 - up) * 2.2)))
             z.draw(props.zzz, at: CGPoint(x: x + (14 + sin(up * 7) * 2.5) * k, y: y - (12 + up * 26) * k))
         }
     }
@@ -148,9 +154,11 @@ struct Stage {
         c.draw(props.surface, in: CGRect(x: -W * 0.75, y: -154, width: W * 1.5, height: 160))
     }
 
-    private func bellyUp(_ g: GraphicsContext, _ i: Int) {
+    private func bellyUp(_ g: GraphicsContext, _ i: Int, there: Double) {
         var c = g
-        c.translateBy(x: W * (0.24 + 0.17 * CGFloat(i)) + sin(t * 0.4 + CGFloat(i)) * 8, y: world.top + 5 + sin(t * 1.2 + CGFloat(i)) * 2)
+        let at = world.shallows(i)
+        c.opacity = there
+        c.translateBy(x: at.x + sin(t * 0.4 + CGFloat(i)) * 8, y: at.y + sin(t * 1.2 + CGFloat(i)) * 2)
         c.rotate(by: .radians(sin(Double(t) + Double(i)) * 0.06)); c.scaleBy(x: 1.2, y: -1.2)
         c.draw(props.sleeper, at: .zero)
     }
@@ -158,12 +166,11 @@ struct Stage {
     private func crab(_ g: GraphicsContext) {
         let walk = sin(t * 0.35) * 9, x = W - 48 * k + walk - lean * 9, y = world.ground + 4
         g.draw(props.crab, at: CGPoint(x: x, y: y - 1 - abs(sin(t * 5)) * abs(cos(t * 0.35)) * 1.6))
-        say(g, line, tail: CGPoint(x: x, y: y - 20 * k), ink: .deep, paper: .white)
+        say(g, world.news ?? line, tail: CGPoint(x: x, y: y - 20 * k), ink: .deep, paper: .white)
     }
 
     private func tag(_ g: GraphicsContext) {
-        guard let i = world.picked, world.fish.indices.contains(i) else { return }
-        let f = world.fish[i]
+        guard let f = world.picked.flatMap(world.who) else { return }
         say(g, "\(f.c.name) · \(f.c.size)", tail: CGPoint(x: f.p.x - lean * f.s * 0.35, y: f.p.y - f.s * (f.isWhale ? 0.52 : 0.9)), ink: .white, paper: Ink(0x042C53, 0.88))
     }
 

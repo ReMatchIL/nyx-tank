@@ -43,7 +43,7 @@ struct Layout {
             return Group(members: [m], w: m.s * 3.2, h: m.s * (c == whale ? 1.5 : 2.1), isWhale: c == whale)
         }
         let small = tank.running.filter { $0 != whale && $0.mb < 12 }
-            .sorted { $0.family == $1.family ? $0.mb > $1.mb : $0.family < $1.family }
+            .sorted { $0.family == $1.family ? $0.name < $1.name : $0.family < $1.family }
         var schools = stride(from: 0, to: small.count, by: 4).map { i -> Group in
             var list = small[i ..< min(i + 4, small.count)].map(member)
             var dice = Dice(Dice.seed(list[0].c.name))

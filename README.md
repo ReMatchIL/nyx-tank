@@ -7,6 +7,14 @@ A fish tank for the iPhone, where every container on a home server is a fish.
 - **Asleep on the sand:** stopped on purpose. **Belly-up:** crashed.
 - **The light follows the clock.** The crab has the news.
 
+**Live.** `tank.json` can name a `feed`: an address, for example of the server at home, that answers with the same kind of file.
+
+```json
+{ "feed": "http://…/tank.json", "running": { "name": 12.5 }, "asleep": ["name"], "crashed": ["name"] }
+```
+
+Running ones come with their memory in MB. While the app is open it asks every five seconds, and things happen: a container that stops sinks to the sand and sleeps, one that crashes turns belly-up and floats to the surface, a new one swims in. The widgets ask about every twenty minutes. Without an answer the tank stays as it was.
+
 In the app, tap a fish to see who it is and tap the water to feed them. Tilt the phone and the water stays level.
 
 ## How can a widget swim?

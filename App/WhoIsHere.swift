@@ -3,6 +3,8 @@ import SwiftUI
 /// Everyone in the tank by size, biggest first.
 struct WhoIsHere: View {
     let tank: Tank
+    /// When the server last answered.
+    let heard: Date?
     @Environment(\.dismiss) private var dismiss
 
     private var total: Double { max(1, tank.running.reduce(0) { $0 + $1.mb }) }
@@ -13,15 +15,18 @@ struct WhoIsHere: View {
                 if !tank.crashed.isEmpty { Section("Belly-up") { ForEach(tank.crashed) { row($0) } } }
                 Section("\(tank.running.count) swimming") { ForEach(tank.running) { row($0) } }
                 if !tank.asleep.isEmpty { Section("\(tank.asleep.count) asleep") { ForEach(tank.asleep) { row($0) } } }
-                if let at = tank.at {
-                    Section {} footer: { Text("As it was on \(at.formatted(date: .abbreviated, time: .shortened))") }
-                }
+                if let when { Section {} footer: { Text(when) } }
             }
             .navigationTitle("Who's in the tank")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var when: String? {
+        if let heard, Date.now.timeIntervalSince(heard) < 20 { return "Live from the server" }
+        return tank.at.map { "As it was on \($0.formatted(date: .abbreviated, time: .shortened))" }
     }
 
     private func row(_ c: Container) -> some View {

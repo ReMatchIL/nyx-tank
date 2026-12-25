@@ -6,8 +6,8 @@ options:
     iOS: "27.0"
 settings:
   base:
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
@@ -30,6 +30,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Your fish live on your server at home. This is how the tank hears from them.
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
     dependencies:
       - target: NyxTankWidget
         embed: true
@@ -49,6 +51,8 @@ targets:
         CFBundleDisplayName: Nyx Tank
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSLocalNetworkUsageDescription: Your fish live on your server at home. This is how the tank hears from them.
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   Checks:
