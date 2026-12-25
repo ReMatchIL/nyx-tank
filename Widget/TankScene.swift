@@ -90,9 +90,9 @@ struct TankScene: View {
             let s = g.members[0].s
             ZStack {
                 if g.isWhale {
-                    drawn(g, right, .tail).swims(0, 0.05 * s, every: 3.4, phase: g.phase)
+                    drawn(g, right, .tail).swims(0, 0.05 * s, every: 5, phase: g.phase)
                 } else {
-                    drawn(g, right, .tail).swims(0.1 * s, 0, every: 1.1 + Double(s) * 0.03, phase: g.phase)
+                    drawn(g, right, .tail).swims(0.07 * s, 0, every: 2 + Double(s) * 0.05, phase: g.phase)
                 }
                 drawn(g, right, .body)
             }
