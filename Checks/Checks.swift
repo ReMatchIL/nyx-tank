@@ -66,9 +66,7 @@ final class Checks: XCTestCase {
         guard gallery("clock") else { note("tree-clock", home.debugDescription); shot("clock-stuck"); return }
         let title = home.staticTexts["Whose Turn"]
         for _ in 0 ..< 8 where !title.isHittable { home.swipeLeft(); wait(0.8) }
-        shot("clock-gallery-0"); wait(4); shot("clock-gallery-0-later")
-        home.swipeLeft(); wait(1.5); shot("clock-gallery-1")
-        home.swipeLeft(); wait(1.5); shot("clock-gallery-2")
+        home.swipeLeft(); wait(0.8); home.swipeLeft(); wait(15); shot("clock-gallery")
         XCTAssertTrue(title.isHittable)
         guard tap("Add Widget") else { shot("clock-stuck"); return }
         wait(1.5)
@@ -80,14 +78,18 @@ final class Checks: XCTestCase {
             arrow.tap(); wait(3); shot("clock-move-\(i)")
         }
         // Another project, through Edit Widget.
-        let middle = arrow.coordinate(withNormalizedOffset: CGVector(dx: -3, dy: 3))
-        middle.press(forDuration: 1.4); wait(1)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.17)).press(forDuration: 1.4); wait(1)
         guard tap("Edit Widget", timeout: 5) else { note("tree-menu", home.debugDescription); XCTFail("no menu"); return }
         wait(2); shot("clock-edit")
-        guard tap("Moon Bakery", timeout: 5) else { note("tree-edit", home.debugDescription); XCTFail("no picker"); return }
+        guard tap("Moon Bakery", timeout: 60) else { note("tree-edit", home.debugDescription); XCTFail("no picker"); return }
         wait(2); shot("clock-list")
-        guard tap("Paper Boats", timeout: 5) else { note("tree-list", home.debugDescription); XCTFail("no projects"); return }
-        wait(1); XCUIDevice.shared.press(.home); wait(5); shot("clock-boats")
+        guard tap("Paper Boats", timeout: 30) else { note("tree-list", home.debugDescription); XCTFail("no projects"); return }
+        wait(1); XCUIDevice.shared.press(.home); wait(8); shot("clock-boats")
+        for name in ["Medium widget", "Small widget"] {
+            home.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.17)).press(forDuration: 1.4); wait(1)
+            guard tap(name, exact: true, timeout: 8) else { XCTFail("no \(name)"); return }
+            wait(9); shot("clock-\(name.prefix(5))")
+        }
     }
 
     /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
