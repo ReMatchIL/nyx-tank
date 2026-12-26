@@ -57,7 +57,10 @@ enum Line {
     static func ask() async -> TimeInterval {
         let usual: TimeInterval = 20 * 60
         guard let address else { return usual }
-        guard let data = await send(address), let file = try? JSONDecoder().decode(File.self, from: data) else {
+        var answer = await send(address)
+        // The very first try can time out while iOS is still waking everything up.
+        if answer == nil, heard == nil { answer = await send(address) }
+        guard let data = answer, let file = try? JSONDecoder().decode(File.self, from: data) else {
             let failed = min(memory.integer(forKey: "failed"), 5)
             memory.set(failed + 1, forKey: "failed")
             return min(usual, 120 * pow(2, Double(failed)))
