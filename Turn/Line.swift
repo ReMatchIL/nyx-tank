@@ -49,12 +49,23 @@ enum Line {
 
     /// The last answer, also when the server can't be reached now.
     static var latest: [Project] { (memory.data(forKey: "board").flatMap { try? JSONDecoder().decode(File.self, from: $0) })?.all ?? [] }
+    /// How fresh the last answer is. The server may have it from someone who looked earlier.
     static var heard: Date? { memory.object(forKey: "heard") as? Date }
 
-    static func ask() async {
-        guard let address, let data = await send(address), (try? JSONDecoder().decode(File.self, from: data)) != nil else { return }
+    /// Says when it's worth asking again: soon after a failure, but not again and again while the phone is away from home.
+    @discardableResult
+    static func ask() async -> TimeInterval {
+        let usual: TimeInterval = 20 * 60
+        guard let address else { return usual }
+        guard let data = await send(address), let file = try? JSONDecoder().decode(File.self, from: data) else {
+            let failed = min(memory.integer(forKey: "failed"), 5)
+            memory.set(failed + 1, forKey: "failed")
+            return min(usual, 120 * pow(2, Double(failed)))
+        }
+        memory.set(0, forKey: "failed")
         memory.set(data, forKey: "board")
-        memory.set(Date.now, forKey: "heard")
+        memory.set(min(.now, file.at.map(Date.init(timeIntervalSince1970:)) ?? .now), forKey: "heard")
+        return usual
     }
 
     private struct File: Decodable {
@@ -65,6 +76,7 @@ enum Line {
             }
         }
         struct Entry: Decodable { var id: String, name: String, turn: Item?, others: [Item]? }
+        var at: Double?
         var projects: [Entry]
 
         var all: [Project] {

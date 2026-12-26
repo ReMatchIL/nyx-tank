@@ -4,18 +4,18 @@ import WidgetKit
 struct TurnEntry: TimelineEntry {
     let date: Date
     let project: Project
-    /// When the widget last asked how things stand.
-    let checked: Date
+    /// How things stood at this moment. Nothing here means the server never answered.
+    let checked: Date?
 }
 
 struct TurnProvider: AppIntentTimelineProvider {
-    private func entry(_ pick: PickProject) -> TurnEntry { TurnEntry(date: .now, project: Board.project(pick.project?.id, name: pick.project?.name), checked: Line.isReal ? Line.heard ?? .now : .now) }
+    private func entry(_ pick: PickProject) -> TurnEntry { TurnEntry(date: .now, project: Board.project(pick.project?.id, name: pick.project?.name), checked: Line.isReal ? Line.heard : .now) }
 
     func placeholder(in context: Context) -> TurnEntry { entry(PickProject()) }
     func snapshot(for pick: PickProject, in context: Context) async -> TurnEntry { entry(pick) }
 
     func timeline(for pick: PickProject, in context: Context) async -> Timeline<TurnEntry> {
-        await Line.ask()
+        let pause = await Line.ask()
         await Line.report(WidgetCenter.shared.currentPushInfo?.token)
         let first = entry(pick)
         var entries = [first]
@@ -24,7 +24,7 @@ struct TurnProvider: AppIntentTimelineProvider {
             entries.append(TurnEntry(date: falls, project: first.project, checked: first.checked))
         }
         // iOS allows a few dozen fresh looks a day.
-        return Timeline(entries: entries, policy: .after(first.date.addingTimeInterval(20 * 60)))
+        return Timeline(entries: entries, policy: .after(first.date.addingTimeInterval(pause)))
     }
 }
 
@@ -147,7 +147,7 @@ struct TurnView: View {
     }
 
     private func checked(_ size: CGFloat) -> some View {
-        Text("Checked \(entry.checked, format: .dateTime.hour().minute())").font(.system(size: size)).lineLimit(1)
+        Text(entry.checked.map { "Checked \($0.formatted(.dateTime.hour().minute()))" } ?? "Not checked yet").font(.system(size: size)).lineLimit(1)
     }
 
     private func again(_ k: CGFloat) -> some View {

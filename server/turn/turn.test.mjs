@@ -1,12 +1,12 @@
 // node --test server/turn/
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { apple, serve } from './turn.mjs';
+import { apple, fromTower, serve } from './turn.mjs';
 
 const key = 'a made-up key for the tests only';
 const token = 'ab'.repeat(32), gone = 'cd'.repeat(32);
@@ -73,4 +73,32 @@ test('pokes the phone the way Apple wants it, once for many changes, and not whe
   assert.deepEqual(JSON.parse(readFileSync(join(folder, 'phones.json'))), [token]);
   await ask('PUT', '/board', next); await wait(1200);
   assert.equal(heard.length, 2);
+});
+
+test('reads what the browsers leave, the one used last first', async (t) => {
+  const tower = mkdtempSync(join(tmpdir(), 'tower-')), now = Date.now();
+  const leave = (name, ago, what) => { const at = join(tower, `${name}.json`); writeFileSync(at, typeof what === 'string' ? what : JSON.stringify(what)); utimesSync(at, (now - ago) / 1000, (now - ago) / 1000); };
+  const kite = (what) => ({ id: 'chan_kite', name: 'Kite Club', turn: { side: 'you', what, since: now - 90_000 }, others: [] });
+  assert.equal(fromTower(tower), null);
+  leave('aaaaaaaaaaaa', 1000, { v: 1, active: 5, projects: [kite('Older hands')] });
+  leave('bbbbbbbbbbbb', 60_000, { v: 1, active: 9, projects: [kite('Red\n\u202etail?'), { id: 'chan_calm', name: 'Calm', turn: null }, { id: 7, name: 'Broken' }] });
+  leave('cccccccccccc', 0, { v: 1, active: 99, waiting: [] });       // a C-Tower from before the clock
+  leave('dddddddddddd', 0, '{"v":1,');
+  leave('battery-mac', 0, { v: 1, active: 999, projects: [] });
+  const board = fromTower(tower);
+  assert.equal(board.at, Math.round((now - 60_000) / 1000));
+  assert.deepEqual(board.projects.map((p) => [p.id, p.turn?.what ?? null]), [['chan_kite', 'Red tail?'], ['chan_calm', null]]);
+  assert.equal(board.projects[0].turn.since, (now - 90_000) / 1000);
+  // Nobody has looked for a while: still the newest, and `at` says how old it is.
+  leave('aaaaaaaaaaaa', 20 * 60_000, { v: 1, active: 5, projects: [kite('Older hands')] });
+  leave('bbbbbbbbbbbb', 60 * 60_000, { v: 1, active: 9, projects: [] });
+  assert.equal(fromTower(tower).projects[0].turn.what, 'Older hands');
+
+  const server = serve({ key, folder: mkdtempSync(join(tmpdir(), 'turn-')), tower }), port = await open(server);
+  t.after(() => server.close());
+  const ask = (method, path, body) => fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { authorization: `Bearer ${key}` }, body });
+  assert.equal((await (await ask('GET', '/turn.json')).json()).projects[0].turn.what, 'Older hands');
+  leave('bbbbbbbbbbbb', 0, { v: 1, active: 9, projects: [kite('News')] });
+  assert.equal((await (await ask('GET', '/turn.json')).json()).projects[0].turn.what, 'News');
+  assert.equal((await ask('PUT', '/board', JSON.stringify(example))).status, 404);
 });

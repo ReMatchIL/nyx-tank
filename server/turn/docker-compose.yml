@@ -1,6 +1,8 @@
 # The server side of Whose Turn. Put the settings in .env beside this file (never in git):
 #   TURN_KEY=      a long random word, the same one as in the app's turn.json
-#   APNS_KEY_ID=   APNS_TEAM=   APNS_TOPIC=   and Apple's key as keys/apns.p8, readable for user 65534
+#   TOWER=         C-Tower's folder on this machine
+#   OWNER=         uid:gid of the files in it, only they may read them
+#   APNS_KEY_ID=   APNS_TEAM=   APNS_TOPIC=   and Apple's key as keys/apns.p8, readable for OWNER
 name: turn
 
 services:
@@ -9,13 +11,14 @@ services:
     container_name: turn
     restart: unless-stopped
     init: true
-    user: "65534:65534"
+    user: "${OWNER:?}"
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
     environment:
       TURN_KEY: ${TURN_KEY:?}
+      TOWER: /tower
       APNS_KEY_FILE: ${APNS_KEY_ID:+/keys/apns.p8}
       APNS_KEY_ID: ${APNS_KEY_ID:-}
       APNS_TEAM: ${APNS_TEAM:-}
@@ -25,5 +28,6 @@ services:
       - "0.0.0.0:4748:4748"               # IPv4 only: behind the router, so it stays at home
     volumes:
       - ./turn.mjs:/turn.mjs:ro
+      - ${TOWER:?}:/tower:ro
       - ./keys:/keys:ro
-      - ./data:/data                      # has to belong to user 65534
+      - ./data:/data                      # has to belong to OWNER

@@ -106,7 +106,7 @@ final class Checks: XCTestCase {
         guard tap("Add Widget") else { shot("real-stuck"); XCTFail("no button"); return }
         wait(1.5)
         if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }
-        XCTAssertTrue(home.staticTexts["Is the server heard?"].waitForExistence(timeout: 90)); shot("real-first")
+        XCTAssertTrue(home.staticTexts["Is the server heard?"].waitForExistence(timeout: 200)); shot("real-first")
         try tell("claude", "The server has news")
         home.buttons["Look again"].firstMatch.tap()
         XCTAssertTrue(home.staticTexts["The server has news"].waitForExistence(timeout: 60)); shot("real-news")

@@ -1,12 +1,14 @@
 // Tells Whose Turn how the projects stand, and pokes the phone when a turn changes. Needs no packages.
 //
 //   GET  /turn.json   what the widget shows
-//   PUT  /board       the newest state, from whoever knows it (see board.example.json)
+//   PUT  /board       the newest state, from whoever knows it (see board.example.json). Not with TOWER, see below
 //   POST /phone       a phone that wants to be poked: { "token": "…" }
+//
+// TOWER = a folder where browsers leave what they see, one <12 hex>.json each (C-Tower does). Then the board comes from there.
 //
 // Everything asks for "Authorization: Bearer <TURN_KEY>". Without the APNS_ settings it works too, just without poking.
 import { createHash, createPrivateKey, sign, timingSafeEqual } from 'node:crypto';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect } from 'node:http2';
 import { join } from 'node:path';
@@ -71,10 +73,37 @@ export function tidy(board) {
   };
 }
 
+// One line of plain text: no control characters, and nothing that turns the rest of a line around.
+const plain = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim() : s);
+
+/** The board out of the browsers' files. `at` = when that browser last looked. Null when none of them says anything. */
+export function fromTower(folder, now = Date.now()) {
+  const found = [];
+  let names = [];
+  try { names = readdirSync(folder).filter((n) => /^[0-9a-f]{12}\.json$/.test(n)).slice(0, 100); } catch { /* nothing there yet */ }
+  for (const name of names) {
+    try {
+      const file = join(folder, name), about = lstatSync(file);
+      if (!about.isFile() || about.size > 64 * 1024 || now - about.mtimeMs > 24 * 3600_000) continue;
+      const said = JSON.parse(readFileSync(file, 'utf8'));
+      if (said.v === 1 && !said.off && Array.isArray(said.projects)) found.push({ said, at: about.mtimeMs, active: Number(said.active) || 0 });
+    } catch { /* half a file or none: the next one replaces it */ }
+  }
+  // The browser he used last speaks, as long as it still looks. If none does, the newest file.
+  const live = found.filter((f) => now - f.at < 15 * 60_000).sort((a, b) => b.active - a.active);
+  const best = live[0] ?? found.sort((a, b) => b.at - a.at)[0];
+  if (!best) return null;
+  const seconds = (w) => w && { side: w.side, what: plain(w.what), since: w.since / 1000 };
+  const projects = best.said.projects.slice(0, 100).flatMap((p) => {
+    try { return tidy({ projects: [{ id: p.id, name: plain(p.name), turn: seconds(p.turn), others: (p.others ?? []).map(seconds) }] }).projects; } catch { return []; }
+  });
+  return { at: Math.round(best.at / 1000), projects };
+}
+
 /** What has to look different for a poke to be worth it. Apple only lets some of them through. */
 const gist = (board) => JSON.stringify(board.projects.map((p) => [p.id, p.turn?.side, p.turn?.what, p.turn?.since]).sort());
 
-export function serve({ key, folder, poke, gap = 60_000 }) {
+export function serve({ key, folder, tower, poke, gap = 60_000 }) {
   if (!key || key.length < 24) throw new Error('TURN_KEY needs at least 24 characters');
   const read = (name, or) => { try { return JSON.parse(readFileSync(join(folder, name), 'utf8')); } catch { return or; } };
   const write = (name, value) => { const at = join(folder, name); writeFileSync(`${at}.new`, JSON.stringify(value), { mode: 0o600 }); renameSync(`${at}.new`, at); };
@@ -93,6 +122,16 @@ export function serve({ key, folder, poke, gap = 60_000 }) {
   // Many changes at once become one poke.
   const changed = () => { if (poke && !waiting) waiting = setTimeout(() => pokeAll().catch((e) => say('poke failed:', e.message)), Math.max(1000, last + gap - Date.now())); };
 
+  const look = () => {
+    const seen = fromTower(tower);
+    if (!seen) return;
+    const other = gist(seen) !== gist(board);
+    board = seen;
+    if (other) { write('board.json', board); changed(); }
+  };
+  const looking = tower && setInterval(look, 5000);
+  if (tower) look();
+
   const digest = (s) => createHash('sha256').update(s).digest();
   const wanted = digest(`Bearer ${key}`);
   const server = createServer((ask, reply) => {
@@ -102,8 +141,8 @@ export function serve({ key, folder, poke, gap = 60_000 }) {
     };
     if (!timingSafeEqual(digest(ask.headers.authorization ?? ''), wanted)) return answer(401);
     const what = `${ask.method} ${ask.url}`;
-    if (what === 'GET /turn.json') return answer(200, board);
-    if (what !== 'PUT /board' && what !== 'POST /phone') return answer(404);
+    if (what === 'GET /turn.json') { if (tower) look(); return answer(200, board); }
+    if ((what !== 'PUT /board' || tower) && what !== 'POST /phone') return answer(404);
     let body = '';
     ask.setEncoding('utf8');
     ask.on('data', (d) => { body += d; if (body.length > 200_000) ask.destroy(); });
@@ -125,14 +164,14 @@ export function serve({ key, folder, poke, gap = 60_000 }) {
       answer(204);
     });
   });
-  server.on('close', () => clearTimeout(waiting));
+  server.on('close', () => { clearTimeout(waiting); clearInterval(looking); });
   return server;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { TURN_KEY, PORT = '4748', FOLDER = '/data', APNS_KEY_FILE, APNS_KEY_ID, APNS_TEAM, APNS_TOPIC, APNS_HOST = 'https://api.sandbox.push.apple.com' } = process.env;
+  const { TURN_KEY, PORT = '4748', FOLDER = '/data', TOWER, APNS_KEY_FILE, APNS_KEY_ID, APNS_TEAM, APNS_TOPIC, APNS_HOST = 'https://api.sandbox.push.apple.com' } = process.env;
   const can = APNS_KEY_FILE && APNS_KEY_ID && APNS_TEAM && APNS_TOPIC;
   const poke = can ? apple({ host: APNS_HOST, key: readFileSync(APNS_KEY_FILE), keyId: APNS_KEY_ID, team: APNS_TEAM, topic: APNS_TOPIC }) : null;
-  serve({ key: TURN_KEY, folder: FOLDER, poke }).listen(Number(PORT), () => say(`listening on ${PORT}, ${can ? 'with' : 'without'} push`));
+  serve({ key: TURN_KEY, folder: FOLDER, tower: TOWER, poke }).listen(Number(PORT), () => say(`listening on ${PORT}, ${TOWER ? 'reading C-Tower, ' : ''}${can ? 'with' : 'without'} push`));
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
 }
